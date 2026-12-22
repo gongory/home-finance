@@ -174,6 +174,15 @@
     .bal-item-val.green { color: var(--green); }
     .bal-item-val.red   { color: var(--red);   }
     .bal-item-val.violet{ color: var(--accent2);}
+    .bal-forecast {
+      margin-top: 12px; padding-top: 11px;
+      border-top: 1px dashed rgba(255,255,255,.16);
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      position: relative; z-index: 1;
+    }
+    .bal-forecast-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: rgba(255,255,255,.55); }
+    .bal-forecast-val { font-size: 17px; font-weight: 800; color: #fff; white-space: nowrap; }
+    .bal-forecast-detail { font-size: 10px; color: rgba(255,255,255,.48); margin-top: 3px; position: relative; z-index: 1; }
 
     /* ─── TAB BAR ────────────────────────────────────── */
     .tabs {
@@ -420,6 +429,7 @@
     .cal-dot.expense { background: var(--red); }
     .cal-dot.income  { background: var(--green); }
     .cal-dot.sched   { background: var(--amber); }
+    .cal-dot.sched-income { background: var(--green); box-shadow: 0 0 0 1px rgba(255,255,255,.45); }
 
     .cal-month-summary {
       margin-top: 16px;
@@ -500,6 +510,39 @@
     .sched-btn:active { opacity: .7; }
     .sched-btn.pay { background: var(--green-bg); color: var(--green); border-color: rgba(16,185,129,.3); }
     .sched-btn.del { background: var(--red-bg); color: var(--red); border-color: rgba(244,63,94,.25); }
+    .sched-item.income { border-color: rgba(16,185,129,.38); }
+    .sched-item.income .sched-ico { background: var(--green-bg); }
+    .sched-item.income .sched-amount { color: var(--green); }
+
+    /* Month-end summary */
+    .month-end { margin-top: 18px; }
+    .month-end-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 14px; margin-bottom: 10px;
+    }
+    .month-end-title { font-size: 13px; font-weight: 800; margin-bottom: 10px; }
+    .month-end-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .month-end-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .month-end-stat .v { font-size: 15px; font-weight: 800; margin-bottom: 3px; }
+    .month-end-stat .l { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .month-end-note { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 10px; }
+    .month-end-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+    .month-end-row {
+      display: flex; align-items: center; gap: 9px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+    }
+    .month-end-row .info { flex: 1; min-width: 0; }
+    .month-end-row .name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .month-end-row .meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .month-end-row .amount { font-size: 12px; font-weight: 800; white-space: nowrap; }
+
+    /* Selected-months picker */
+    .months-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 7px; }
+    .month-chip {
+      padding: 9px 4px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 11px; font-weight: 700;
+    }
+    .month-chip.sel { border-color: var(--accent2); background: rgba(139,92,246,.14); color: var(--accent2); }
 
     /* ─── FAB ────────────────────────────────────────── */
     #fab {
@@ -1001,6 +1044,11 @@
           <span class="bal-item-val violet" id="bal-sav">€ 0,00</span>
         </div>
       </div>
+      <div class="bal-forecast">
+        <span class="bal-forecast-label">🔮 Saldo previsto</span>
+        <span class="bal-forecast-val" id="bal-forecast">€ 0,00</span>
+      </div>
+      <div class="bal-forecast-detail" id="bal-forecast-detail">Sin movimientos programados pendientes este mes</div>
     </div>
   </header>
 
@@ -1144,6 +1192,9 @@
       <!-- Month summary -->
       <div id="cal-month-summary"></div>
 
+      <!-- Month-end summary and next-month preview -->
+      <div id="month-end-summary" class="month-end"></div>
+
       <!-- Legend -->
       <div style="margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;">
         <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);">
@@ -1154,6 +1205,9 @@
         </span>
         <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);">
           <span style="width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block;"></span>Pago programado
+        </span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 1px rgba(255,255,255,.45);display:inline-block;"></span>Ingreso programado
         </span>
       </div>
     </div>
@@ -1260,7 +1314,7 @@
         <i class="fa-solid fa-copy" style="margin-right:7px;"></i>Copiar a familia
       </button>
       <button class="btn-save" onclick="scheduleFromEdit()" style="background:linear-gradient(135deg,#2563eb,#3b82f6); box-shadow:0 4px 16px rgba(59,130,246,.35); margin-bottom: 10px;">
-        <i class="fa-solid fa-clock" style="margin-right:7px;"></i>Programar como pago futuro
+        <i class="fa-solid fa-clock" style="margin-right:7px;"></i>Programar como movimiento futuro
       </button>
       <button class="btn-delete" onclick="deleteTransaction()">
         <i class="fa-solid fa-trash" style="margin-right:7px;"></i>Eliminar transacción
@@ -1295,7 +1349,7 @@
       <div id="day-tx-list"></div>
 
       <div class="day-section-header">
-        <span class="day-section-title"><i class="fa-solid fa-clock" style="margin-right:5px;opacity:.6;"></i>Pagos programados</span>
+        <span class="day-section-title"><i class="fa-solid fa-clock" style="margin-right:5px;opacity:.6;"></i>Programados</span>
         <button class="btn-add-sched" onclick="openAddSchedFromPanel()">
           <i class="fa-solid fa-plus"></i> Programar
         </button>
@@ -1308,8 +1362,17 @@
   <div class="overlay" id="sched-overlay" onclick="closeOnBg(event,'sched-overlay')">
     <div class="sheet">
       <div class="handle"></div>
-      <div class="sheet-title">⏰ Programar pago</div>
+      <div class="sheet-title" id="sched-title">⏰ Programar pago</div>
       <div class="sheet-subtitle" id="sched-date-label">Para el 1 de julio</div>
+
+      <div class="type-toggle">
+        <button class="tt-btn sel-exp" id="sf-type-exp" onclick="setSchedType('expense')">
+          <i class="fa-solid fa-arrow-trend-down" style="margin-right:5px;"></i>Pago
+        </button>
+        <button class="tt-btn" id="sf-type-inc" onclick="setSchedType('income')">
+          <i class="fa-solid fa-arrow-trend-up" style="margin-right:5px;"></i>Ingreso
+        </button>
+      </div>
 
       <div class="field">
         <label class="label" for="sf-amount">Importe (€)</label>
@@ -1318,7 +1381,7 @@
 
       <div class="field">
         <label class="label" for="sf-desc">Descripción</label>
-        <input class="inp" type="text" id="sf-desc" placeholder="Ej: Recibo del gas" maxlength="60" />
+        <input class="inp" type="text" id="sf-desc" placeholder="Ej: Recibo del gas o Nómina" maxlength="60" />
       </div>
 
       <div class="field">
@@ -1339,15 +1402,22 @@
 
       <div class="field">
         <label class="label" for="sf-recur">Repetir</label>
-        <select id="sf-recur" class="inp">
+        <select id="sf-recur" class="inp" onchange="toggleSchedMonths()">
           <option value="none">Nunca</option>
           <option value="weekly">Semanalmente</option>
           <option value="monthly">Mensualmente</option>
           <option value="yearly">Anualmente</option>
+          <option value="months">Solo en meses elegidos</option>
         </select>
       </div>
 
-      <button class="btn-save" onclick="saveScheduled()" style="background:linear-gradient(135deg,#b45309,#f59e0b);box-shadow:0 4px 16px rgba(245,158,11,.35);">
+      <div class="field" id="sf-months-field" style="display:none;">
+        <label class="label">Meses en los que se repite cada año</label>
+        <div class="months-grid" id="sf-months-grid"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:7px;line-height:1.45;">Ideal para pagas extra: elige solo los meses en los que cae. No aparecerá en los demás.</div>
+      </div>
+
+      <button class="btn-save" id="sf-save-btn" onclick="saveScheduled()" style="background:linear-gradient(135deg,#b45309,#f59e0b);box-shadow:0 4px 16px rgba(245,158,11,.35);">
         <i class="fa-solid fa-clock" style="margin-right:7px;"></i>Programar pago
       </button>
     </div>
@@ -1357,8 +1427,17 @@
   <div class="overlay" id="edit-sched-overlay" onclick="closeOnBg(event,'edit-sched-overlay')">
     <div class="sheet">
       <div class="handle"></div>
-      <div class="sheet-title">✏️ Editar pago programado</div>
+      <div class="sheet-title" id="edit-sched-title">✏️ Editar pago programado</div>
       <div class="sheet-subtitle" id="edit-sched-date-label"></div>
+
+      <div class="type-toggle">
+        <button class="tt-btn sel-exp" id="esf-type-exp" onclick="setEditSchedType('expense')">
+          <i class="fa-solid fa-arrow-trend-down" style="margin-right:5px;"></i>Pago
+        </button>
+        <button class="tt-btn" id="esf-type-inc" onclick="setEditSchedType('income')">
+          <i class="fa-solid fa-arrow-trend-up" style="margin-right:5px;"></i>Ingreso
+        </button>
+      </div>
 
       <div class="field">
         <label class="label" for="esf-amount">Importe (€)</label>
@@ -1367,11 +1446,11 @@
 
       <div class="field">
         <label class="label" for="esf-desc">Descripción</label>
-        <input class="inp" type="text" id="esf-desc" placeholder="Ej: Recibo del gas" maxlength="60" />
+        <input class="inp" type="text" id="esf-desc" placeholder="Ej: Recibo del gas o Nómina" maxlength="60" />
       </div>
 
       <div class="field">
-        <label class="label" for="esf-date">Fecha de pago</label>
+        <label class="label" for="esf-date">Fecha</label>
         <input class="inp" type="date" id="esf-date" />
       </div>
 
@@ -1393,12 +1472,19 @@
 
       <div class="field">
         <label class="label" for="esf-recur">Repetir</label>
-        <select id="esf-recur" class="inp">
+        <select id="esf-recur" class="inp" onchange="toggleEditSchedMonths()">
           <option value="none">Nunca</option>
           <option value="weekly">Semanalmente</option>
           <option value="monthly">Mensualmente</option>
           <option value="yearly">Anualmente</option>
+          <option value="months">Solo en meses elegidos</option>
         </select>
+      </div>
+
+      <div class="field" id="esf-months-field" style="display:none;">
+        <label class="label">Meses en los que se repite cada año</label>
+        <div class="months-grid" id="esf-months-grid"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:7px;line-height:1.45;">Ideal para pagas extra: elige solo los meses en los que cae. No aparecerá en los demás.</div>
       </div>
 
       <button class="btn-save" onclick="addToDeviceCalendar()" style="background:linear-gradient(135deg,#2563eb,#3b82f6);box-shadow:0 4px 16px rgba(59,130,246,.35); margin-bottom: 10px;">
@@ -1410,7 +1496,7 @@
       </button>
 
       <button class="btn-delete" onclick="deleteSched(editSchedId)">
-        <i class="fa-solid fa-trash" style="margin-right:7px;"></i>Eliminar pago
+        <i class="fa-solid fa-trash" style="margin-right:7px;"></i>Eliminar programado
       </button>
     </div>
   </div>
@@ -1547,43 +1633,44 @@
             <div class="help-item-desc">
               <span style="color:#10b981;font-weight:700;">● Verde</span> = ingreso &nbsp;
               <span style="color:#f43f5e;font-weight:700;">● Rojo</span> = gasto &nbsp;
-              <span style="color:#f59e0b;font-weight:700;">● Amarillo</span> = pago programado
+              <span style="color:#f59e0b;font-weight:700;">● Amarillo</span> = pago programado &nbsp;
+              <span style="color:#10b981;font-weight:700;">● Verde con borde</span> = ingreso programado
             </div>
           </div>
         </div>
         <div class="help-item">
           <span class="help-item-ico">🔁</span>
           <div class="help-item-text">
-            <div class="help-item-title">Pagos Recurrentes</div>
-            <div class="help-item-desc">Al programar un pago, elige "Repetir" para que se genere cíclicamente.</div>
+            <div class="help-item-title">Pagos e ingresos recurrentes</div>
+            <div class="help-item-desc">Al programar, elige primero si es un <strong>pago</strong> o un <strong>ingreso</strong> (por ejemplo, una nómina) y después cómo se repite. Con <em>Solo en meses elegidos</em> puedes crear, por ejemplo, una paga extra que solo aparezca en marzo, junio y diciembre.</div>
           </div>
         </div>
         <div class="help-item">
           <span class="help-item-ico">🔮</span>
           <div class="help-item-text">
-            <div class="help-item-title">Proyección de pagos futuros</div>
-            <div class="help-item-desc">Al navegar por próximos meses, la app proyecta automáticamente tus pagos recurrentes con un icono 🔒. Paga o edita la fecha original para confirmarlos.</div>
+            <div class="help-item-title">Proyección y saldo previsto</div>
+            <div class="help-item-desc">Al navegar por próximos meses, la app proyecta automáticamente tus movimientos recurrentes con un icono 🔒. La cabecera y el calendario muestran también el <strong>saldo previsto</strong>: el saldo actual más los ingresos programados pendientes y menos los pagos programados pendientes.</div>
           </div>
         </div>
         <div class="help-item">
           <span class="help-item-ico">👆</span>
           <div class="help-item-text">
             <div class="help-item-title">Ver detalle de un día</div>
-            <div class="help-item-desc">Toca cualquier día del calendario para ver todos sus movimientos y pagos programados en un panel emergente.</div>
+            <div class="help-item-desc">Toca cualquier día del calendario para ver todos sus movimientos y programados en un panel emergente. Bajo el calendario encontrarás el resumen de fin de mes y el adelanto del mes siguiente.</div>
           </div>
         </div>
         <div class="help-item">
           <span class="help-item-ico">⏰</span>
           <div class="help-item-text">
-            <div class="help-item-title">Programar un pago futuro</div>
-            <div class="help-item-desc">Toca un día en el calendario y pulsa <span class="help-badge">+ Programar</span>. También puedes crearlo automáticamente tocando el botón azul al <strong>editar cualquier gasto</strong>.</div>
+            <div class="help-item-title">Programar un pago o ingreso futuro</div>
+            <div class="help-item-desc">Toca un día en el calendario y pulsa <span class="help-badge">+ Programar</span>. También puedes crearlo tocando el botón azul al <strong>editar cualquier movimiento</strong>.</div>
           </div>
         </div>
         <div class="help-item">
           <span class="help-item-ico">✅</span>
           <div class="help-item-text">
-            <div class="help-item-title">Marcar un pago como pagado</div>
-            <div class="help-item-desc">Desde el panel del día, toca <span class="help-badge">✅ Pagar</span>. El pago se registra automáticamente como gasto real en la app.</div>
+            <div class="help-item-title">Marcar como pagado o recibido</div>
+            <div class="help-item-desc">Desde el panel del día, toca <span class="help-badge">✅</span>. Se registrará como gasto o ingreso real, según el tipo programado, y se creará la siguiente ocurrencia si se repite.</div>
           </div>
         </div>
         <div class="help-item">
@@ -1606,8 +1693,8 @@
         <div class="help-item">
           <span class="help-item-ico">🔔</span>
           <div class="help-item-text">
-            <div class="help-item-title">Pagos pendientes sin pagar</div>
-            <div class="help-item-desc">Si tienes pagos programados cuya fecha ya pasó y no fueron pagados, aparecerán como alertas en la pantalla de <em>Movimientos</em>. Tócalas para ir directamente al día en el calendario.</div>
+            <div class="help-item-title">Programados pendientes</div>
+            <div class="help-item-desc">Si un pago o ingreso programado llega a su fecha y sigue pendiente, aparecerá como alerta en <em>Movimientos</em>. Tócala para ir directamente a ese día en el calendario.</div>
           </div>
         </div>
         <div class="help-item">
@@ -1645,13 +1732,31 @@
       <div class="app-version-card">
         <span class="app-ver-logo">🏠</span>
         <div class="app-ver-name">Home Finance</div>
-        <div class="app-ver-badge">v1.07</div>
+        <div class="app-ver-badge">v1.08</div>
         <div class="app-ver-date">Julio 2026 · Desarrollado para uso familiar</div>
       </div>
 
       <!-- Changelog -->
       <div class="changelog-title">
         <i class="fa-solid fa-clock-rotate-left"></i> Historial de cambios
+      </div>
+
+      <!-- v1.08 -->
+      <div class="cl-entry">
+        <div class="cl-version">Versión 1.08</div>
+        <div class="cl-date">Diciembre 2026 — Ingresos programados y saldo previsto</div>
+        <div class="cl-change">
+          <span class="cl-change-ico">💼</span>
+          <span class="cl-change-text"><span class="cl-tag new">NUEVO</span><strong>Ingresos programados:</strong> programa nóminas y otros ingresos recurrentes y márcalos como recibidos.</span>
+        </div>
+        <div class="cl-change">
+          <span class="cl-change-ico">🗓️</span>
+          <span class="cl-change-text"><span class="cl-tag new">NUEVO</span><strong>Meses elegidos:</strong> repite un programado solo en los meses que marques, ideal para pagas extra.</span>
+        </div>
+        <div class="cl-change">
+          <span class="cl-change-ico">🔮</span>
+          <span class="cl-change-text"><span class="cl-tag new">NUEVO</span><strong>Saldo previsto y fin de mes:</strong> previsión tras los programados pendientes, resumen del mes y adelanto del siguiente con presupuesto semanal.</span>
+        </div>
       </div>
 
       <!-- v1.07 -->
@@ -1773,7 +1878,7 @@
       </div>
 
       <div class="info-footer">
-        🏠 Home Finance · v1.07<br>
+        🏠 Home Finance · v1.08<br>
         Datos guardados en tu dispositivo y en la nube
       </div>
 
@@ -1880,7 +1985,7 @@
         </button>
 
         <button class="btn-save" onclick="exportAllToDeviceCalendar()" style="background:linear-gradient(135deg,#2563eb,#3b82f6);box-shadow:0 4px 16px rgba(59,130,246,.35); margin-bottom:10px;">
-          <i class="fa-solid fa-calendar-plus" style="margin-right:7px;"></i>Sincronizar pagos con Calendario
+          <i class="fa-solid fa-calendar-plus" style="margin-right:7px;"></i>Sincronizar programados con Calendario
         </button>
 
         <button class="btn-save" onclick="forcSync()" style="margin-bottom:10px;">
@@ -1950,7 +2055,7 @@ const DAY_NAMES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','S
 ═══════════════════════════════════════════════════════════ */
 let transactions      = [];
 let limits            = {};          // { "2026-07": { alimentacion:500, ... } }
-let scheduledPayments = [];          // { id, desc, amount, category, date, paid }
+let scheduledPayments = [];          // { id, type:'expense'|'income', desc, amount, category, date, paid, notifyDate, notifyTime, recurrence, recurrenceMonths }
 let homeName          = 'Home Finance 🏠';
 let currentFamilyId   = null;
 let knownFamilyId     = null;
@@ -1968,6 +2073,10 @@ let calMonth  = new Date().getMonth();   // 0-indexed
 let calSelDay = null;
 let panelDate = null;
 let schedSelCat = 'hogar';
+let schedType = 'expense';
+let schedMonths = [];
+let editSchedType = 'expense';
+let editSchedMonths = [];
 
 /* ═══════════════════════════════════════════════════════════
    STORAGE
@@ -2509,6 +2618,132 @@ function getLimits()   { return limits[nowKey()] || {...DEF_LIMITS}; }
 function monthTx()     { return transactions.filter(t=>t.date.startsWith(nowKey())); }
 function esc(s)        { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
 
+/* ─── Programados: tipo, fechas y recurrencia ─────────────
+   Compatibilidad: los programados antiguos no tienen `type`
+   (se tratan como gasto) ni `recurrenceMonths`. */
+function schedTypeOf(s) { return s && s.type === 'income' ? 'income' : 'expense'; }
+function schedSeriesId(s) { return (s && (s.seriesId || s.id)) || ''; }
+function schedOccurrenceKey(s) { return `${schedSeriesId(s)}|${s.date}|${schedTypeOf(s)}`; }
+function uniqueId(base) {
+  let id = base || Date.now();
+  const used = new Set([...transactions.map(t=>t.id), ...scheduledPayments.map(x=>x.id)]);
+  while (used.has(id)) id++;
+  return id;
+}
+function schedMonthsOf(s) {
+  if (!s || !Array.isArray(s.recurrenceMonths)) return [];
+  return [...new Set(s.recurrenceMonths.map(Number).filter(m => m >= 1 && m <= 12))].sort((a,b)=>a-b);
+}
+function parseDateStr(str) {
+  const [y,m,d] = String(str || '').split('-').map(Number);
+  return { y, m, d };
+}
+function makeDateStr(y, m, d) {
+  const last = new Date(y, m, 0).getDate();
+  const day = Math.min(Math.max(1, d || 1), last);
+  return `${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+}
+function addDaysStr(dateStr, days) {
+  const { y, m, d } = parseDateStr(dateStr);
+  const dt = new Date(Date.UTC(y, m-1, d + days));
+  return makeDateStr(dt.getUTCFullYear(), dt.getUTCMonth()+1, dt.getUTCDate());
+}
+function diffDaysStr(a, b) { // b - a, en días
+  const A = parseDateStr(a), B = parseDateStr(b);
+  return Math.round((Date.UTC(B.y,B.m-1,B.d) - Date.UTC(A.y,A.m-1,A.d)) / 86400000);
+}
+function recurrenceLabel(s) {
+  const r = s && s.recurrence;
+  if (r === 'weekly')  return 'Cada semana';
+  if (r === 'monthly') return 'Cada mes';
+  if (r === 'yearly')  return 'Cada año';
+  if (r === 'months') {
+    const ms = schedMonthsOf(s);
+    return ms.length ? 'Solo en ' + ms.map(m => MESES[m-1].toLowerCase()).join(', ') : 'Meses elegidos';
+  }
+  return '';
+}
+/* Siguiente ocurrencia estrictamente posterior a `fromStr`
+   (por defecto, a la fecha del propio programado). */
+function nextScheduledDate(s, fromStr) {
+  const base = parseDateStr(s.date);
+  const from = fromStr || s.date;
+  const r = s.recurrence || 'none';
+  if (r === 'weekly') return addDaysStr(from, 7);
+  if (r === 'monthly' || r === 'yearly') {
+    const step = r === 'monthly' ? 1 : 12;
+    for (let k = 1; k <= 600; k++) {
+      const total = (base.y * 12 + (base.m - 1)) + k * step;
+      const cand = makeDateStr(Math.floor(total/12), (total % 12) + 1, base.d);
+      if (cand > from) return cand;
+    }
+    return null;
+  }
+  if (r === 'months') {
+    const months = schedMonthsOf(s);
+    if (!months.length) return null;
+    const startYear = parseDateStr(from).y;
+    for (let y = startYear; y <= startYear + 60; y++) {
+      for (const m of months) {
+        const cand = makeDateStr(y, m, base.d);
+        if (cand > from) return cand;
+      }
+    }
+    return null;
+  }
+  return null;
+}
+/* Todas las ocurrencias proyectadas de un programado pendiente
+   dentro de un mes concreto (sin contar la ocurrencia real). */
+function projectedDatesInMonth(s, year, month) {
+  if (!s || s.paid || !s.recurrence || s.recurrence === 'none') return [];
+  const targetKey = `${year}-${String(month+1).padStart(2,'0')}`;
+  const base = parseDateStr(s.date);
+  const out = [];
+  if (s.recurrence === 'weekly') {
+    let cur = s.date;
+    for (let i = 0; i < 600; i++) {
+      cur = addDaysStr(cur, 7);
+      if (cur.slice(0,7) > targetKey) break;
+      if (cur.slice(0,7) === targetKey) out.push(cur);
+    }
+    return out;
+  }
+  if (s.recurrence === 'monthly' || s.recurrence === 'yearly') {
+    const step = s.recurrence === 'monthly' ? 1 : 12;
+    for (let k = 1; k <= 600; k++) {
+      const total = (base.y * 12 + (base.m - 1)) + k * step;
+      const cand = makeDateStr(Math.floor(total/12), (total % 12) + 1, base.d);
+      if (cand.slice(0,7) > targetKey) break;
+      if (cand.slice(0,7) === targetKey) out.push(cand);
+    }
+    return out;
+  }
+  if (s.recurrence === 'months') {
+    if (!schedMonthsOf(s).includes(month+1)) return [];
+    const cand = makeDateStr(year, month+1, base.d);
+    if (cand > s.date) out.push(cand);
+    return out;
+  }
+  return out;
+}
+function monthKeyOf(year, month) { return `${year}-${String(month+1).padStart(2,'0')}`; }
+function monthTotals(year, month) {
+  const mk = monthKeyOf(year, month);
+  const txs = transactions.filter(t => t.date && t.date.startsWith(mk));
+  const inc = txs.filter(t=>t.type==='income').reduce((sum,t)=>sum+(+t.amount||0),0);
+  const exp = txs.filter(t=>t.type==='expense').reduce((sum,t)=>sum+(+t.amount||0),0);
+  const pending = getVisibleScheduled(year, month).filter(x => !x.paid);
+  const pendInc = pending.filter(x=>schedTypeOf(x)==='income').reduce((sum,x)=>sum+(+x.amount||0),0);
+  const pendExp = pending.filter(x=>schedTypeOf(x)==='expense').reduce((sum,x)=>sum+(+x.amount||0),0);
+  return {
+    mk, inc, exp, balance: inc - exp,
+    pending, pendInc, pendExp,
+    forecast: (inc - exp) + pendInc - pendExp
+  };
+}
+
+
 function toast(msg, ok=true) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -2533,6 +2768,16 @@ function updateHeader() {
   document.getElementById('bal-inc').textContent   = '€ '+fmt(inc);
   document.getElementById('bal-exp').textContent   = '€ '+fmt(exp);
   document.getElementById('bal-sav').textContent   = '€ '+fmt(Math.max(0,sav));
+
+  const totals = monthTotals(d.getFullYear(), d.getMonth());
+  const fcEl = document.getElementById('bal-forecast');
+  const fcDetail = document.getElementById('bal-forecast-detail');
+  if (fcEl) fcEl.textContent = '€ ' + fmt(totals.forecast);
+  if (fcDetail) {
+    fcDetail.textContent = totals.pending.length
+      ? `Con lo programado pendiente: +€ ${fmt(totals.pendInc)} de ingresos · −€ ${fmt(totals.pendExp)} de pagos`
+      : 'Sin movimientos programados pendientes este mes';
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -2554,7 +2799,14 @@ function goTab(id, btn) {
 ═══════════════════════════════════════════════════════════ */
 function renderOverdueAlerts() {
   const today  = todayStr();
-  const overdue = scheduledPayments.filter(s => !s.paid && s.date <= today);
+  const seenOverdue = new Set();
+  const overdue = scheduledPayments.filter(s => {
+    if (s.paid || s.date > today) return false;
+    const key = schedOccurrenceKey(s);
+    if (seenOverdue.has(key)) return false;
+    seenOverdue.add(key);
+    return true;
+  }).sort((a,b)=>a.date.localeCompare(b.date));
   const banner  = document.getElementById('alerts-banner');
 
   if (!overdue.length) {
@@ -2563,20 +2815,21 @@ function renderOverdueAlerts() {
   }
 
   banner.style.display = 'block';
-  const header = `<div class="alerts-header"><i class="fa-solid fa-triangle-exclamation"></i> Pagos pendientes</div>`;
+  const header = `<div class="alerts-header"><i class="fa-solid fa-triangle-exclamation"></i> Programados pendientes</div>`;
   const cards = overdue.map(s => {
     const cat = getCat(s.category);
     const d   = new Date(s.date+'T12:00:00');
     const t   = new Date(today+'T12:00:00');
     const daysAgo = Math.round((t - d) / 86400000);
     const daysLabel = daysAgo === 0 ? 'Hoy' : daysAgo === 1 ? 'Ayer' : `Hace ${daysAgo} días`;
+    const isInc = schedTypeOf(s) === 'income';
     return `<div class="alert-card" onclick="goToSchedDay('${s.date}')">
       <div class="alert-ico">${cat.e}</div>
       <div class="alert-info">
         <div class="alert-title">${esc(s.desc)}</div>
-        <div class="alert-sub">⏰ ${daysLabel} · Toca para ver</div>
+        <div class="alert-sub">⏰ ${isInc ? 'Ingreso' : 'Pago'} · ${daysLabel} · Toca para ver</div>
       </div>
-      <div class="alert-amount">€ ${fmt(s.amount)}</div>
+      <div class="alert-amount" style="${isInc?'color:var(--green)':''}">${isInc?'+':'−'}€ ${fmt(s.amount)}</div>
     </div>`;
   }).join('');
   banner.innerHTML = header + cards;
@@ -2917,45 +3170,33 @@ function renderAnnual() {
    VIEW: CALENDARIO
 ═══════════════════════════════════════════════════════════ */
 function getVisibleScheduled(year, month) {
-  const mk = `${year}-${String(month+1).padStart(2,'0')}`;
-  let visible = [];
+  const mk = monthKeyOf(year, month);
+  const byKey = new Map();
+
+  const addVisible = (item) => {
+    const key = schedOccurrenceKey(item);
+    const existing = byKey.get(key);
+    // La ocurrencia real siempre gana a su proyección: nunca se cuentan dos veces.
+    if (!existing || (existing.isProjected && !item.isProjected)) byKey.set(key, item);
+  };
 
   scheduledPayments.forEach(s => {
-    if (s.date.startsWith(mk)) {
-      visible.push({...s, isProjected: false});
+    if (s.date && s.date.startsWith(mk)) {
+      addVisible({...s, type: schedTypeOf(s), isProjected: false});
     }
-    
-    if (!s.paid && s.recurrence && s.recurrence !== 'none') {
-      const sDate = new Date(s.date + 'T12:00:00');
-      let curr = new Date(sDate.getTime());
-      let safety = 0;
-      
-      while(safety < 365) {
-        if (s.recurrence === 'weekly') curr.setDate(curr.getDate() + 7);
-        else if (s.recurrence === 'monthly') curr.setMonth(curr.getMonth() + 1);
-        else if (s.recurrence === 'yearly') curr.setFullYear(curr.getFullYear() + 1);
-        
-        const cy = curr.getFullYear();
-        const cm = curr.getMonth();
-        
-        if (cy > year || (cy === year && cm > month)) break;
-        
-        if (cy === year && cm === month) {
-          visible.push({
-            ...s,
-            id: s.id + '_proj',
-            date: curr.toISOString().slice(0,10),
-            isProjected: true
-          });
-        }
-        safety++;
-      }
-    }
+    projectedDatesInMonth(s, year, month).forEach(date => {
+      addVisible({
+        ...s,
+        type: schedTypeOf(s),
+        id: `${schedSeriesId(s)}_proj_${date}`,
+        date,
+        isProjected: true
+      });
+    });
   });
-  
-  return visible;
-}
 
+  return [...byKey.values()].sort((a,b)=>a.date.localeCompare(b.date) || String(a.desc).localeCompare(String(b.desc)));
+}
 function renderCalendar() {
   document.getElementById('cal-label').textContent = `${MESES[calMonth]} ${calYear}`;
 
@@ -2976,14 +3217,15 @@ function renderCalendar() {
   transactions
     .filter(t => t.date.startsWith(mk))
     .forEach(t => {
-      if (!txMap[t.date]) txMap[t.date] = { hasExp:false, hasInc:false, hasSched:false };
+      if (!txMap[t.date]) txMap[t.date] = { hasExp:false, hasInc:false, hasSched:false, hasSchedInc:false };
       if (t.type==='expense') txMap[t.date].hasExp = true;
       else                    txMap[t.date].hasInc = true;
     });
   visibleScheds
     .forEach(s => {
-      if (!txMap[s.date]) txMap[s.date] = { hasExp:false, hasInc:false, hasSched:false };
-      txMap[s.date].hasSched = true;
+      if (!txMap[s.date]) txMap[s.date] = { hasExp:false, hasInc:false, hasSched:false, hasSchedInc:false };
+      if (schedTypeOf(s) === 'income') txMap[s.date].hasSchedInc = true;
+      else txMap[s.date].hasSched = true;
     });
 
   let cells = '';
@@ -3005,11 +3247,12 @@ function renderCalendar() {
     const isWeekend = dow >= 5;
 
     let dots = '';
-    if (info.hasInc || info.hasExp || info.hasSched) {
+    if (info.hasInc || info.hasExp || info.hasSched || info.hasSchedInc) {
       dots = '<div class="cal-dots">';
-      if (info.hasInc)   dots += '<div class="cal-dot income"></div>';
-      if (info.hasExp)   dots += '<div class="cal-dot expense"></div>';
-      if (info.hasSched) dots += '<div class="cal-dot sched"></div>';
+      if (info.hasInc)      dots += '<div class="cal-dot income"></div>';
+      if (info.hasExp)      dots += '<div class="cal-dot expense"></div>';
+      if (info.hasSched)    dots += '<div class="cal-dot sched"></div>';
+      if (info.hasSchedInc) dots += '<div class="cal-dot sched-income"></div>';
       dots += '</div>';
     }
 
@@ -3030,10 +3273,10 @@ function renderCalendar() {
   document.getElementById('cal-grid').innerHTML = cells;
 
   // Month summary
-  const txsMth   = transactions.filter(t => t.date.startsWith(mk));
-  const inc      = txsMth.filter(t=>t.type==='income' ).reduce((s,t)=>s+t.amount,0);
-  const exp      = txsMth.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
-  const pending  = visibleScheds.filter(s => !s.paid);
+  const totals  = monthTotals(calYear, calMonth);
+  const inc     = totals.inc;
+  const exp     = totals.exp;
+  const pending = totals.pending;
 
   let sumHtml = `<div class="cal-month-summary">
     <div class="bsum-card">
@@ -3049,12 +3292,81 @@ function renderCalendar() {
   if (pending.length > 0) {
     sumHtml += `<div class="cal-sched-pending">
       <i class="fa-solid fa-clock"></i>
-      ${pending.length} pago${pending.length!==1?'s':''} programado${pending.length!==1?'s':''} pendiente${pending.length!==1?'s':''}
-      · € ${fmt(pending.reduce((s,x)=>s+x.amount,0))}
+      <span>Pendiente programado: <strong style="color:var(--green)">+€ ${fmt(totals.pendInc)}</strong> ingresos · <strong>−€ ${fmt(totals.pendExp)}</strong> pagos · Saldo previsto <strong>€ ${fmt(totals.forecast)}</strong></span>
     </div>`;
   }
 
   document.getElementById('cal-month-summary').innerHTML = sumHtml;
+  renderMonthEndSummary();
+}
+
+
+/* Resumen de fin de mes (mes seleccionado en Calendario)
+   + adelanto del mes siguiente con presupuesto semanal. */
+function renderMonthEndSummary() {
+  const el = document.getElementById('month-end-summary');
+  if (!el) return;
+
+  const cur = monthTotals(calYear, calMonth);
+  const nextDate = new Date(calYear, calMonth + 1, 1);
+  const ny = nextDate.getFullYear(), nm = nextDate.getMonth();
+  const nxt = monthTotals(ny, nm);
+  const daysNext = new Date(ny, nm + 1, 0).getDate();
+  const weekly = nxt.forecast / (daysNext / 7);
+
+  const nextLimits = limits[nxt.mk] || {...DEF_LIMITS};
+  const limitTotal = EXP_IDS.reduce((sum,id)=>sum+(+nextLimits[id]||0),0);
+  const nextExpTotal = nxt.exp + nxt.pendExp;
+  const limitNote = limitTotal > 0
+    ? (nextExpTotal <= limitTotal
+        ? `✅ Los gastos previstos de ${MESES[nm].toLowerCase()} (€ ${fmt(nextExpTotal)}) quedan dentro del límite de categorías (€ ${fmt(limitTotal)}).`
+        : `⚠️ Los gastos previstos de ${MESES[nm].toLowerCase()} (€ ${fmt(nextExpTotal)}) superan el límite de categorías (€ ${fmt(limitTotal)}) en € ${fmt(nextExpTotal - limitTotal)}.`)
+    : '';
+
+  const nextRows = nxt.pending.length ? nxt.pending.map(x => {
+    const isInc = schedTypeOf(x) === 'income';
+    const cat = getCat(x.category);
+    const rec = recurrenceLabel(x);
+    return `<div class="month-end-row">
+      <span style="font-size:17px;">${cat.e}</span>
+      <div class="info">
+        <div class="name">${esc(x.desc)}${x.isProjected ? ' <span style="font-size:9px;color:var(--muted);">🔒 proyectado</span>' : ''}</div>
+        <div class="meta">${fmtDate(x.date)} · ${cat.label}${rec ? ' · ' + esc(rec) : ''}</div>
+      </div>
+      <span class="amount" style="color:${isInc?'var(--green)':'var(--amber)'}">${isInc?'+':'−'}€ ${fmt(x.amount)}</span>
+    </div>`;
+  }).join('') : `<div class="day-empty">Sin pagos ni ingresos programados para ${MESES[nm].toLowerCase()}.</div>`;
+
+  const stat = (v,l,color) => `<div class="month-end-stat"><div class="v" style="color:${color}">€ ${fmt(v)}</div><div class="l">${l}</div></div>`;
+
+  el.innerHTML = `
+    <div class="sec-header" style="margin-bottom:10px;">
+      <span class="sec-title">🧾 Resumen de fin de mes</span>
+    </div>
+    <div class="month-end-card">
+      <div class="month-end-title">${MESES[calMonth]} ${calYear}</div>
+      <div class="month-end-grid">
+        ${stat(cur.inc,'Ingresos reales','var(--green)')}
+        ${stat(cur.exp,'Gastos reales','var(--red)')}
+        ${stat(cur.balance,'Balance / ahorro',cur.balance>=0?'var(--green)':'var(--red)')}
+        ${stat(cur.forecast,'Saldo previsto',cur.forecast>=0?'var(--accent2)':'var(--red)')}
+      </div>
+      <div class="month-end-note">Pendiente programado este mes: <strong style="color:var(--green)">+€ ${fmt(cur.pendInc)}</strong> de ingresos y <strong style="color:var(--amber)">−€ ${fmt(cur.pendExp)}</strong> de pagos. El saldo previsto ya los tiene en cuenta.</div>
+    </div>
+    <div class="month-end-card">
+      <div class="month-end-title">🔭 Adelanto de ${MESES[nm].toLowerCase()} ${ny}</div>
+      <div class="month-end-grid">
+        ${stat(nxt.inc + nxt.pendInc,'Ingresos previstos','var(--green)')}
+        ${stat(nextExpTotal,'Gastos previstos','var(--red)')}
+        ${stat(nxt.forecast,'Saldo previsto',nxt.forecast>=0?'var(--accent2)':'var(--red)')}
+        ${stat(weekly, weekly>=0 ? 'Presupuesto / semana' : 'Falta / semana', weekly>=0?'var(--green)':'var(--red)')}
+      </div>
+      <div class="month-end-note">${weekly>=0
+        ? `Si se cumple lo programado, te quedarían unos <strong>€ ${fmt(weekly)} por semana</strong> libres en ${MESES[nm].toLowerCase()}.`
+        : `Con lo programado faltarían unos <strong>€ ${fmt(Math.abs(weekly))} por semana</strong> en ${MESES[nm].toLowerCase()}: habría que recortar o mover algún pago.`}
+        ${limitNote ? '<br>' + limitNote : ''}</div>
+      <div class="month-end-list">${nextRows}</div>
+    </div>`;
 }
 
 function calPrev() {
@@ -3107,25 +3419,29 @@ function openDayPanel(dateStr) {
     }).join('');
   }
 
-  // Scheduled payments
+  // Scheduled payments / incomes
   const dayScheds = getVisibleScheduled(calYear, calMonth).filter(s => s.date === dateStr);
   const schedList = document.getElementById('day-sched-list');
 
   if (!dayScheds.length) {
-    schedList.innerHTML = `<div class="day-empty">Sin pagos programados</div>`;
+    schedList.innerHTML = `<div class="day-empty">Sin pagos ni ingresos programados</div>`;
   } else {
     schedList.innerHTML = dayScheds.map(s => {
       const cat = getCat(s.category);
+      const isInc = schedTypeOf(s) === 'income';
+      const rec = recurrenceLabel(s);
+      const meta = `${isInc ? 'Ingreso programado' : 'Pago programado'} · ${cat.label}${rec ? ' · ' + esc(rec) : ''}`;
       if (s.isProjected) {
-        return `<div class="sched-item">
+        return `<div class="sched-item ${isInc?'income':''}">
           <div class="sched-ico" style="opacity:0.5">${cat.e}</div>
           <div class="sched-info">
             <div class="sched-name" style="color:var(--muted)">${esc(s.desc)} <span style="font-size:10px;background:var(--surface);padding:2px 4px;border-radius:4px;margin-left:4px;">Proyectado</span></div>
-            <div class="sched-meta">€ ${fmt(s.amount)} · ${cat.label}</div>
+            <div class="sched-meta">${meta}</div>
           </div>
           <div class="sched-right">
+            <span class="sched-amount">${isInc?'+':'−'}€ ${fmt(s.amount)}</span>
             <div class="sched-actions" style="margin-top:5px;display:flex;justify-content:flex-end;">
-              <button class="sched-btn" style="background:var(--surface);color:var(--muted);padding:6px 10px;border-radius:6px;border:none;font-size:11px;" onclick="toast('Paga la ocurrencia anterior para confirmar esta proyección')">
+              <button class="sched-btn" style="background:var(--surface);color:var(--muted);padding:6px 10px;border-radius:6px;border:none;font-size:11px;" title="Proyección: confirma antes la ocurrencia anterior" onclick="toast('Confirma la ocurrencia anterior para activar esta proyección')">
                 <i class="fa-solid fa-lock"></i>
               </button>
             </div>
@@ -3133,16 +3449,16 @@ function openDayPanel(dateStr) {
         </div>`;
       }
 
-      return `<div class="sched-item ${s.paid?'paid':''}">
+      return `<div class="sched-item ${isInc?'income':''} ${s.paid?'paid':''}">
         <div class="sched-ico">${cat.e}</div>
         <div class="sched-info">
           <div class="sched-name">${esc(s.desc)}</div>
-          <div class="sched-meta">${cat.label}${s.paid?' · ✅ Registrado':''}</div>
+          <div class="sched-meta">${meta}${s.paid ? (isInc?' · ✅ Recibido':' · ✅ Registrado') : ''}${s.calendarLinkedAt ? ' · 📅 En tu calendario' : ''}</div>
         </div>
         <div class="sched-right">
-          <span class="sched-amount">€ ${fmt(s.amount)}</span>
+          <span class="sched-amount">${isInc?'+':'−'}€ ${fmt(s.amount)}</span>
           <div class="sched-actions" style="margin-top:5px;display:flex;gap:5px;align-items:center;">
-            ${!s.paid ? `<button class="sched-btn pay" onclick="markSchedPaid(${s.id})">✅</button>` : ''}
+            ${!s.paid ? `<button class="sched-btn pay" title="${isInc?'Marcar como recibido':'Marcar como pagado'}" aria-label="${isInc?'Marcar como recibido':'Marcar como pagado'}" onclick="markSchedPaid(${s.id})">✅</button>` : ''}
             <button class="sched-btn edit" style="background:var(--faint);color:var(--text);padding:6px 10px;border-radius:6px;border:none;font-size:12px;cursor:pointer;" onclick="closeSheet('day-overlay');setTimeout(()=>openEditSchedSheet(${s.id}),120)"><i class="fa-solid fa-pen-to-square"></i></button>
             <button class="sched-btn del" onclick="deleteSched(${s.id})">🗑</button>
           </div>
@@ -3164,17 +3480,69 @@ function openAddSchedFromPanel() {
 /* ═══════════════════════════════════════════════════════════
    SCHEDULED PAYMENTS
 ═══════════════════════════════════════════════════════════ */
+function renderMonthsGrid(gridId, selected, onPickFn) {
+  const el = document.getElementById(gridId);
+  if (!el) return;
+  el.innerHTML = MESES.map((name,i) => {
+    const m = i + 1;
+    return `<button type="button" class="month-chip ${selected.includes(m)?'sel':''}" onclick="${onPickFn}(${m})">${name.slice(0,3)}</button>`;
+  }).join('');
+}
+function toggleSchedMonths() {
+  const show = document.getElementById('sf-recur').value === 'months';
+  document.getElementById('sf-months-field').style.display = show ? 'block' : 'none';
+  if (show) renderMonthsGrid('sf-months-grid', schedMonths, 'pickSchedMonth');
+}
+function pickSchedMonth(m) {
+  schedMonths = schedMonths.includes(m) ? schedMonths.filter(x=>x!==m) : [...schedMonths, m].sort((a,b)=>a-b);
+  renderMonthsGrid('sf-months-grid', schedMonths, 'pickSchedMonth');
+}
+function toggleEditSchedMonths() {
+  const show = document.getElementById('esf-recur').value === 'months';
+  document.getElementById('esf-months-field').style.display = show ? 'block' : 'none';
+  if (show) renderMonthsGrid('esf-months-grid', editSchedMonths, 'pickEditSchedMonth');
+}
+function pickEditSchedMonth(m) {
+  editSchedMonths = editSchedMonths.includes(m) ? editSchedMonths.filter(x=>x!==m) : [...editSchedMonths, m].sort((a,b)=>a-b);
+  renderMonthsGrid('esf-months-grid', editSchedMonths, 'pickEditSchedMonth');
+}
+function setSchedType(type) {
+  schedType = type === 'income' ? 'income' : 'expense';
+  document.getElementById('sf-type-exp').className = 'tt-btn'+(schedType==='expense'?' sel-exp':'');
+  document.getElementById('sf-type-inc').className = 'tt-btn'+(schedType==='income' ?' sel-inc':'');
+  const isInc = schedType === 'income';
+  document.getElementById('sched-title').textContent = isInc ? '⏰ Programar ingreso' : '⏰ Programar pago';
+  document.getElementById('sf-save-btn').innerHTML = `<i class="fa-solid fa-clock" style="margin-right:7px;"></i>${isInc ? 'Programar ingreso' : 'Programar pago'}`;
+  const ids = isInc ? INC_IDS : EXP_IDS;
+  if (!ids.includes(schedSelCat)) schedSelCat = isInc ? 'nomina' : 'hogar';
+  renderSchedCatGrid();
+}
+function setEditSchedType(type) {
+  editSchedType = type === 'income' ? 'income' : 'expense';
+  document.getElementById('esf-type-exp').className = 'tt-btn'+(editSchedType==='expense'?' sel-exp':'');
+  document.getElementById('esf-type-inc').className = 'tt-btn'+(editSchedType==='income' ?' sel-inc':'');
+  document.getElementById('edit-sched-title').textContent = editSchedType === 'income' ? '✏️ Editar ingreso programado' : '✏️ Editar pago programado';
+  const ids = editSchedType === 'income' ? INC_IDS : EXP_IDS;
+  if (!ids.includes(editSchedCat)) editSchedCat = editSchedType === 'income' ? 'nomina' : 'hogar';
+  renderEditSchedCatGrid();
+}
+
 function openAddSchedSheet(dateStr, prefill = null) {
   panelDate = dateStr;
   document.getElementById('sf-amount').value = prefill ? prefill.amount : '';
   document.getElementById('sf-desc').value   = prefill ? prefill.desc : '';
   document.getElementById('sf-notify-date').value = dateStr;
   document.getElementById('sf-notify-time').value = '09:00';
+  document.getElementById('sf-recur').value = 'none';
+  schedMonths = [parseDateStr(dateStr).m];
   const d = new Date(dateStr+'T12:00:00');
   document.getElementById('sched-date-label').textContent =
     `Para el ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()} ${d.getFullYear()}`;
   schedSelCat = prefill ? prefill.category : 'hogar';
-  renderSchedCatGrid();
+  setSchedType(prefill && prefill.type ? prefill.type : 'expense');
+  toggleSchedMonths();
+  const btn = document.getElementById('sf-save-btn');
+  if (btn) btn.disabled = false;
   document.getElementById('sched-overlay').classList.add('open');
   setTimeout(() => document.getElementById('sf-amount').focus(), 360);
 }
@@ -3187,13 +3555,15 @@ function scheduleFromEdit() {
     openAddSchedSheet(tx.date, {
       amount: tx.amount,
       desc: tx.desc,
-      category: tx.category
+      category: tx.category,
+      type: tx.type
     });
   }, 300);
 }
 
 function renderSchedCatGrid() {
-  const cats = CATS.filter(c => EXP_IDS.includes(c.id));
+  const ids = schedType === 'income' ? INC_IDS : EXP_IDS;
+  const cats = CATS.filter(c => ids.includes(c.id));
   document.getElementById('sched-cat-grid').innerHTML = cats.map(cat => `
     <button class="cat-btn ${schedSelCat===cat.id?'sel':''}" onclick="pickSchedCat('${cat.id}')">
       <span class="ce">${cat.e}</span>
@@ -3209,20 +3579,31 @@ function saveScheduled() {
   const notifyDate = document.getElementById('sf-notify-date').value || panelDate;
   const notifyTime = document.getElementById('sf-notify-time').value || '09:00';
   const recurrence = document.getElementById('sf-recur').value || 'none';
-  
+  const recurrenceMonths = recurrence === 'months' ? [...schedMonths].sort((a,b)=>a-b) : [];
+
   if (!amount || amount <= 0) { toast('⚠ Introduce un importe válido', false); return; }
   if (!desc)                  { toast('⚠ Escribe una descripción', false);     return; }
+  if (recurrence === 'months') {
+    if (!recurrenceMonths.length) { toast('⚠ Elige al menos un mes', false); return; }
+    if (!recurrenceMonths.includes(parseDateStr(panelDate).m)) {
+      toast('⚠ Incluye el mes de la fecha elegida o cambia la fecha', false); return;
+    }
+  }
 
+  const btn = document.getElementById('sf-save-btn');
+  if (btn) { if (btn.disabled) return; btn.disabled = true; }
+
+  const id = uniqueId(Date.now());
   scheduledPayments.push({
-    id: Date.now(), desc, amount,
+    id, seriesId: id, type: schedType, desc, amount,
     category: schedSelCat, date: panelDate, paid: false,
-    notifyDate, notifyTime, recurrence
+    notifyDate, notifyTime, recurrence, recurrenceMonths
   });
   save();
   closeSheet('sched-overlay');
+  renderHome();
   renderCalendar();
-  renderOverdueAlerts();
-  toast('⏰ Pago programado guardado');
+  toast(schedType === 'income' ? '⏰ Ingreso programado guardado' : '⏰ Pago programado guardado');
 }
 
 let editSchedId = null;
@@ -3232,25 +3613,28 @@ function openEditSchedSheet(id) {
   const s = scheduledPayments.find(x => x.id === id);
   if (!s) return;
   editSchedId = id;
-  
+
   document.getElementById('esf-amount').value = s.amount;
   document.getElementById('esf-desc').value   = s.desc;
   document.getElementById('esf-date').value   = s.date;
   document.getElementById('esf-notify-date').value = s.notifyDate || s.date;
   document.getElementById('esf-notify-time').value = s.notifyTime || '09:00';
   document.getElementById('esf-recur').value = s.recurrence || 'none';
-  
+  editSchedMonths = schedMonthsOf(s).length ? schedMonthsOf(s) : [parseDateStr(s.date).m];
+
   const d = new Date(s.date+'T12:00:00');
   document.getElementById('edit-sched-date-label').textContent =
     `Para el ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()} ${d.getFullYear()}`;
-    
+
   editSchedCat = s.category;
-  renderEditSchedCatGrid();
+  setEditSchedType(schedTypeOf(s));
+  toggleEditSchedMonths();
   document.getElementById('edit-sched-overlay').classList.add('open');
 }
 
 function renderEditSchedCatGrid() {
-  const cats = CATS.filter(c => EXP_IDS.includes(c.id));
+  const ids = editSchedType === 'income' ? INC_IDS : EXP_IDS;
+  const cats = CATS.filter(c => ids.includes(c.id));
   document.getElementById('edit-sched-cat-grid').innerHTML = cats.map(cat => `
     <button class="cat-btn ${editSchedCat===cat.id?'sel':''}" onclick="pickEditSchedCat('${cat.id}')">
       <span class="ce">${cat.e}</span>
@@ -3267,216 +3651,230 @@ function updateScheduled() {
   const notifyDate = document.getElementById('esf-notify-date').value || date;
   const notifyTime = document.getElementById('esf-notify-time').value || '09:00';
   const recurrence = document.getElementById('esf-recur').value || 'none';
-  
+  const recurrenceMonths = recurrence === 'months' ? [...editSchedMonths].sort((a,b)=>a-b) : [];
+
   if (!amount || amount <= 0) { toast('⚠ Introduce un importe válido', false); return; }
   if (!desc)                  { toast('⚠ Escribe una descripción', false);     return; }
   if (!date)                  { toast('⚠ Selecciona una fecha', false);        return; }
+  if (recurrence === 'months') {
+    if (!recurrenceMonths.length) { toast('⚠ Elige al menos un mes', false); return; }
+    if (!recurrenceMonths.includes(parseDateStr(date).m)) {
+      toast('⚠ Incluye el mes de la fecha elegida o cambia la fecha', false); return;
+    }
+  }
 
   const idx = scheduledPayments.findIndex(x => x.id === editSchedId);
   if (idx === -1) return;
+  const prev = scheduledPayments[idx];
 
-  scheduledPayments[idx] = { ...scheduledPayments[idx], desc, amount, category: editSchedCat, date, notifyDate, notifyTime, recurrence };
+  // Si ya se vinculó al calendario externo y cambian datos del evento,
+  // se limpia la marca: el evento antiguo no se actualiza solo y habrá
+  // que volver a vincularlo (avisando para no duplicarlo sin querer).
+  const eventChanged = prev.desc !== desc || +prev.amount !== amount || prev.date !== date ||
+    schedTypeOf(prev) !== editSchedType || prev.notifyDate !== notifyDate || prev.notifyTime !== notifyTime;
+  const linkFields = (prev.calendarLinkedAt && eventChanged)
+    ? { calendarLinkedAt: null, calendarUid: null, calendarSignature: null }
+    : {};
+
+  scheduledPayments[idx] = {
+    ...prev, type: editSchedType, desc, amount, category: editSchedCat,
+    date, notifyDate, notifyTime, recurrence, recurrenceMonths, ...linkFields
+  };
   save();
   closeSheet('edit-sched-overlay');
+  renderHome();
   renderCalendar();
-  renderOverdueAlerts();
-  toast('✅ Pago programado actualizado');
+  toast(eventChanged && prev.calendarLinkedAt
+    ? '✅ Actualizado. Ojo: el evento ya creado en tu calendario no cambia solo; vuelve a vincularlo si quieres y borra el antiguo para no duplicar.'
+    : (editSchedType === 'income' ? '✅ Ingreso programado actualizado' : '✅ Pago programado actualizado'));
+}
+
+/* ─── Vinculación al calendario externo (.ics) ─────────────
+   Anti-duplicados:
+   - Un evento por ocurrencia real (sin RRULE): las proyecciones
+     nunca se exportan, así no se solapan con la ocurrencia que
+     se crea al confirmar la anterior.
+   - UID estable por serie + fecha + tipo: reimportar el mismo
+     archivo no debería crear otro evento en calendarios que
+     respetan el UID.
+   - Se guarda la firma del evento vinculado; si no ha cambiado,
+     no se vuelve a generar sin confirmación expresa. */
+function calendarUidFor(s) {
+  return `hf-${schedSeriesId(s)}-${s.date}-${schedTypeOf(s)}@homefinance.app`;
+}
+function calendarSignatureFor(s) {
+  return [schedTypeOf(s), s.desc, s.amount, s.date, s.notifyDate || s.date, s.notifyTime || '09:00'].join('|');
+}
+function formatICSDate(d) {
+  return d.getFullYear() +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    String(d.getDate()).padStart(2, '0') + 'T' +
+    String(d.getHours()).padStart(2, '0') +
+    String(d.getMinutes()).padStart(2, '0') + '00';
+}
+function icsEscape(text) {
+  return String(text || '').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+}
+function buildSchedEventICS(s) {
+  const isInc = schedTypeOf(s) === 'income';
+  const notifyDate = s.notifyDate || s.date;
+  const notifyTime = s.notifyTime || '09:00';
+  const [ny, nm, nd] = notifyDate.split('-').map(Number);
+  const [nh, nmin] = notifyTime.split(':').map(Number);
+  const startDate = new Date(ny, nm-1, nd, nh || 9, nmin || 0);
+  const endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+  const title = `${isInc ? 'Ingreso' : 'Pago'}: ${s.desc}`;
+  const details = `${isInc ? 'Importe a recibir' : 'Importe a pagar'}: € ${fmt(s.amount)}\nCategoría: ${getCat(s.category).label}\nFecha ${isInc ? 'de ingreso' : 'de pago'}: ${s.date}`;
+  return [
+    'BEGIN:VEVENT',
+    `UID:${calendarUidFor(s)}`,
+    `DTSTAMP:${formatICSDate(new Date())}`,
+    `DTSTART:${formatICSDate(startDate)}`,
+    `DTEND:${formatICSDate(endDate)}`,
+    `SUMMARY:${icsEscape(title)}`,
+    `DESCRIPTION:${icsEscape(details)}`,
+    'BEGIN:VALARM',
+    'TRIGGER:-PT0M',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${isInc ? 'Recordatorio de ingreso' : 'Recordatorio de pago'}`,
+    'END:VALARM',
+    'END:VEVENT'
+  ];
+}
+function downloadICS(lines, filename) {
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function markCalendarLinked(items) {
+  const now = new Date().toISOString();
+  items.forEach(item => {
+    const idx = scheduledPayments.findIndex(x => x.id === item.id);
+    if (idx !== -1) {
+      scheduledPayments[idx] = {
+        ...scheduledPayments[idx],
+        calendarLinkedAt: now,
+        calendarUid: calendarUidFor(item),
+        calendarSignature: calendarSignatureFor(item)
+      };
+    }
+  });
+  save();
 }
 
 function addToDeviceCalendar() {
   const s = scheduledPayments.find(x => x.id === editSchedId);
   if (!s) return;
-  
-  const notifyDate = s.notifyDate || s.date;
-  const notifyTime = s.notifyTime || '09:00';
-  
-  const [ny, nm, nd] = notifyDate.split('-');
-  const [nh, nmin] = notifyTime.split(':');
-  
-  const startDate = new Date(ny, nm-1, nd, nh, nmin);
-  const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // +1 hour
-  
-  const formatICSDate = (d) => {
-    return d.getFullYear() +
-      String(d.getMonth() + 1).padStart(2, '0') +
-      String(d.getDate()).padStart(2, '0') + 'T' +
-      String(d.getHours()).padStart(2, '0') +
-      String(d.getMinutes()).padStart(2, '0') + '00';
-  };
-  
-  const icsStart = formatICSDate(startDate);
-  const icsEnd = formatICSDate(endDate);
-  
-  const title = `Pago: ${s.desc}`;
-  const details = `Importe a pagar: € ${fmt(s.amount)}\nCategoría: ${getCat(s.category).label}`;
-  
-  const now = new Date();
-  const dtstamp = formatICSDate(now);
-  const uid = s.id + '@homefinance.app';
-  
-  const icsContent = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'METHOD:PUBLISH',
-    'PRODID:-//Home Finance//App//ES',
-    'BEGIN:VEVENT',
-    `UID:${uid}`,
-    `DTSTAMP:${dtstamp}`,
-    `DTSTART:${icsStart}`,
-    `DTEND:${icsEnd}`,
-    `SUMMARY:${title}`,
-    `DESCRIPTION:${details}`,
-    'BEGIN:VALARM',
-    'TRIGGER:-PT0M',
-    'ACTION:DISPLAY',
-    'DESCRIPTION:Recordatorio de pago',
-    'END:VALARM',
-    'END:VEVENT',
-    'END:VCALENDAR'
-  ].join('\r\n');
 
-  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `pago_${s.id}.ics`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  
-  toast('📅 Evento descargado. Ábrelo para añadirlo.');
+  if (s.calendarLinkedAt && s.calendarSignature === calendarSignatureFor(s)) {
+    if (!confirm('Este programado ya se vinculó a tu calendario y no ha cambiado.\n\nSi generas el archivo otra vez y lo importas, podría duplicarse el evento. ¿Generarlo de nuevo de todos modos?')) return;
+  }
+
+  downloadICS([
+    'BEGIN:VCALENDAR','VERSION:2.0','METHOD:PUBLISH','PRODID:-//Home Finance//App//ES',
+    ...buildSchedEventICS(s),
+    'END:VCALENDAR'
+  ], `programado_${schedSeriesId(s)}_${s.date}.ics`);
+  markCalendarLinked([s]);
+  toast('📅 Evento descargado. Ábrelo para añadirlo una sola vez.');
 }
 
 function exportAllToDeviceCalendar() {
-  const pending = scheduledPayments.filter(s => !s.paid);
+  // Solo ocurrencias reales pendientes, sin duplicar serie+fecha.
+  const seen = new Set();
+  const pending = scheduledPayments.filter(s => {
+    if (s.paid) return false;
+    const key = schedOccurrenceKey(s);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   if (pending.length === 0) {
-    toast('⚠ No hay pagos programados pendientes');
+    toast('⚠ No hay programados pendientes');
     return;
   }
-  
-  let icsContent = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'METHOD:PUBLISH',
-    'PRODID:-//Home Finance//App//ES'
-  ];
-  
-  const formatICSDate = (d) => {
-    return d.getFullYear() +
-      String(d.getMonth() + 1).padStart(2, '0') +
-      String(d.getDate()).padStart(2, '0') + 'T' +
-      String(d.getHours()).padStart(2, '0') +
-      String(d.getMinutes()).padStart(2, '0') + '00';
-  };
+  const fresh = pending.filter(s => !(s.calendarLinkedAt && s.calendarSignature === calendarSignatureFor(s)));
+  const skipped = pending.length - fresh.length;
+  if (fresh.length === 0) {
+    toast('📅 Todo lo pendiente ya estaba vinculado a tu calendario; no se ha generado nada para no duplicar.');
+    return;
+  }
 
-  pending.forEach(s => {
-    const notifyDate = s.notifyDate || s.date;
-    const notifyTime = s.notifyTime || '09:00';
-    
-    const [ny, nm, nd] = notifyDate.split('-');
-    const [nh, nmin] = notifyTime.split(':');
-    
-    const startDate = new Date(ny, nm-1, nd, nh, nmin);
-    const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // +1 hour
-    
-    const icsStart = formatICSDate(startDate);
-    const icsEnd = formatICSDate(endDate);
-    
-    const title = `Pago: ${s.desc}`;
-    const details = `Importe a pagar: € ${fmt(s.amount)}\nCategoría: ${getCat(s.category).label}`;
-    
-    const now = new Date();
-    const dtstamp = formatICSDate(now);
-    const uid = s.id + '@homefinance.app';
-    
-    icsContent.push(
-      'BEGIN:VEVENT',
-      `UID:${uid}`,
-      `DTSTAMP:${dtstamp}`,
-      `DTSTART:${icsStart}`,
-      `DTEND:${icsEnd}`,
-      `SUMMARY:${title}`,
-      `DESCRIPTION:${details}`,
-      'BEGIN:VALARM',
-      'TRIGGER:-PT0M',
-      'ACTION:DISPLAY',
-      'DESCRIPTION:Recordatorio de pago',
-      'END:VALARM',
-      'END:VEVENT'
-    );
-  });
-  
-  icsContent.push('END:VCALENDAR');
-  
-  const icsStr = icsContent.join('\r\n');
-  const blob = new Blob([icsStr], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `todos_los_pagos.ics`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  
+  downloadICS([
+    'BEGIN:VCALENDAR','VERSION:2.0','METHOD:PUBLISH','PRODID:-//Home Finance//App//ES',
+    ...fresh.flatMap(buildSchedEventICS),
+    'END:VCALENDAR'
+  ], 'programados_pendientes.ics');
+  markCalendarLinked(fresh);
   closeSheet('cloud-overlay');
-  toast('📅 Eventos descargados. Ábrelo para añadirlos.');
+  toast(skipped
+    ? `📅 ${fresh.length} evento(s) descargado(s); ${skipped} ya vinculado(s) omitido(s) para no duplicar.`
+    : '📅 Eventos descargados. Ábrelos para añadirlos una sola vez.');
 }
 
 function markSchedPaid(id) {
   const s = scheduledPayments.find(x => x.id === id);
-  if (!s) return;
+  if (!s || s.paid) return; // idempotente: doble toque no duplica
+  const type = schedTypeOf(s);
   s.paid = true;
-  // Create real expense transaction
-  transactions.push({
-    id: Date.now(), type: 'expense',
-    amount: s.amount, desc: s.desc,
-    category: s.category, date: s.date
-  });
-  
-  if (s.recurrence && s.recurrence !== 'none') {
-    const currDate = new Date(s.date + 'T12:00:00');
-    if (s.recurrence === 'weekly') currDate.setDate(currDate.getDate() + 7);
-    else if (s.recurrence === 'monthly') currDate.setMonth(currDate.getMonth() + 1);
-    else if (s.recurrence === 'yearly') currDate.setFullYear(currDate.getFullYear() + 1);
-    
-    const nextDateStr = currDate.toISOString().slice(0,10);
-    
-    let nextNotifyDate = nextDateStr;
-    if (s.notifyDate && s.notifyDate !== s.date) {
-        const oD = new Date(s.date + 'T12:00:00');
-        const nD = new Date(s.notifyDate + 'T12:00:00');
-        const diffTime = nD - oD;
-        const nextN = new Date(currDate.getTime() + diffTime);
-        nextNotifyDate = nextN.toISOString().slice(0,10);
-    }
-    
-    scheduledPayments.push({
-        id: Date.now() + 1, desc: s.desc, amount: s.amount,
-        category: s.category, date: nextDateStr, paid: false,
-        notifyDate: nextNotifyDate, notifyTime: s.notifyTime, recurrence: s.recurrence
+
+  // Movimiento real enlazado a esta ocurrencia; si ya existiera
+  // (p. ej. por un toque anterior), no se crea otro.
+  const alreadyTx = transactions.some(t =>
+    t.scheduledSeriesId === schedSeriesId(s) && t.scheduledDate === s.date && t.type === type);
+  if (!alreadyTx) {
+    transactions.push({
+      id: uniqueId(Date.now()), type,
+      amount: s.amount, desc: s.desc,
+      category: s.category, date: s.date,
+      scheduledSeriesId: schedSeriesId(s), scheduledDate: s.date
     });
   }
-  
+
+  const nextDateStr = nextScheduledDate(s);
+  if (nextDateStr) {
+    const existsNext = scheduledPayments.some(x =>
+      !x.paid && schedSeriesId(x) === schedSeriesId(s) && x.date === nextDateStr && schedTypeOf(x) === type);
+    if (!existsNext) {
+      let nextNotifyDate = nextDateStr;
+      if (s.notifyDate && s.notifyDate !== s.date) {
+        nextNotifyDate = addDaysStr(nextDateStr, diffDaysStr(s.date, s.notifyDate));
+      }
+      scheduledPayments.push({
+        id: uniqueId(Date.now() + 1), seriesId: schedSeriesId(s), type,
+        desc: s.desc, amount: s.amount, category: s.category,
+        date: nextDateStr, paid: false,
+        notifyDate: nextNotifyDate, notifyTime: s.notifyTime || '09:00',
+        recurrence: s.recurrence, recurrenceMonths: schedMonthsOf(s)
+      });
+    }
+  }
+
   save();
   closeSheet('day-overlay');
   renderHome();
   renderCalendar();
-  renderOverdueAlerts();
-  toast(`✅ Pago registrado: ${s.desc}`);
+  toast(type === 'income' ? `✅ Ingreso registrado: ${s.desc}` : `✅ Pago registrado: ${s.desc}`);
 }
 
 function deleteSched(id) {
   if (!id) id = editSchedId;
-  if (!confirm('¿Eliminar este pago programado?')) return;
+  const s = scheduledPayments.find(x => x.id === id);
+  const label = s && schedTypeOf(s) === 'income' ? 'ingreso programado' : 'pago programado';
+  if (!confirm(`¿Eliminar este ${label}?`)) return;
   scheduledPayments = scheduledPayments.filter(x => x.id !== id);
   save();
   closeSheet('day-overlay');
   closeSheet('edit-sched-overlay');
+  renderHome();
   renderCalendar();
-  renderOverdueAlerts();
-  toast('🗑 Pago programado eliminado');
+  toast(`🗑 ${label[0].toUpperCase() + label.slice(1)} eliminado`);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -3734,7 +4132,7 @@ function seedDemo() {
   const fd = String(future.getDate()).padStart(2,'0');
 
   scheduledPayments = [
-    { id:9001, desc:'Alquiler', amount:850, category:'hogar', date:`${fy}-${fm}-${fd}`, paid:false },
+    { id:9001, seriesId:9001, type:'expense', desc:'Alquiler', amount:850, category:'hogar', date:`${fy}-${fm}-${fd}`, paid:false, recurrence:'none', recurrenceMonths:[] },
   ];
 
   limits[`${y}-${m}`] = {...DEF_LIMITS};
@@ -3791,6 +4189,7 @@ function saveNewCategory() {
   renderCatGrid();
   renderEditCatGrid();
   if (typeof renderSchedCatGrid === 'function') renderSchedCatGrid();
+  if (typeof renderEditSchedCatGrid === 'function') renderEditSchedCatGrid();
   if (document.getElementById('view-budget').classList.contains('active')) renderBudget();
   
   document.getElementById('nc-emoji').value = '';
@@ -3808,6 +4207,7 @@ function deleteCategory(id) {
   renderCatGrid();
   renderEditCatGrid();
   if (typeof renderSchedCatGrid === 'function') renderSchedCatGrid();
+  if (typeof renderEditSchedCatGrid === 'function') renderEditSchedCatGrid();
   if (document.getElementById('view-budget').classList.contains('active')) renderBudget();
   toast('🗑 Categoría eliminada');
 }
@@ -3850,6 +4250,7 @@ function exportToCSV() {
   renderCatGrid();
   renderEditCatGrid();
   renderSchedCatGrid();
+  renderEditSchedCatGrid();
   document.getElementById('hdr-name').textContent = homeName;
   renderHome();
   initFirebase();
