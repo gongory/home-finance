@@ -304,6 +304,16 @@
     .bsum-label { font-size: 9px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
 
     .budget-list { display: flex; flex-direction: column; gap: 9px; }
+    .dist-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:14px; margin-bottom:18px; }
+    .dist-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:7px 0; font-size:13px; }
+    .dist-row + .dist-row { border-top:1px solid var(--border); }
+    .dist-row strong { font-size:14px; white-space:nowrap; }
+    .dist-rest { font-size:20px !important; color:var(--green); }
+    .dist-edit { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+    .dist-edit input { flex:1; min-width:110px; background:var(--bg); border:1px solid var(--border2); border-radius:8px; color:var(--text); font-size:14px; font-weight:700; padding:9px 10px; outline:none; }
+    .dist-btn { border:0; border-radius:8px; padding:9px 12px; font-weight:700; cursor:pointer; background:var(--accent); color:#fff; }
+    .dist-btn.secondary { background:var(--bg); color:var(--muted); border:1px solid var(--border); }
+    .dist-note { font-size:11px; color:var(--muted); line-height:1.5; margin-top:10px; }
 
     .bcat {
       background: var(--surface);
@@ -1086,6 +1096,31 @@
     <!-- VIEW: PRESUPUESTO -->
     <div class="view" id="view-budget">
 
+      <!-- Distribución mensual -->
+      <div class="sec-header" style="margin-bottom:10px;">
+        <span class="sec-title">Distribución del mes</span>
+      </div>
+      <div class="cal-nav" style="margin-bottom:12px;">
+        <button class="cal-nav-btn" onclick="changeBudgetMonth(-1)" aria-label="Mes anterior">‹</button>
+        <div id="dist-month-label" style="font-weight:800;"></div>
+        <button class="cal-nav-btn" onclick="changeBudgetMonth(1)" aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="dist-card">
+        <div class="dist-row"><span>Ingresos programados</span><strong id="dist-income">€ 0</strong></div>
+        <div class="dist-row"><span>Pagos fijos programados</span><strong id="dist-fixed">€ 0</strong></div>
+        <div class="dist-row"><span>Presupuesto de ahorro</span><strong id="dist-savings">€ 600</strong></div>
+        <div class="dist-row"><span><strong>Para todo lo demás</strong></span><strong class="dist-rest" id="dist-rest">€ 0</strong></div>
+        <div class="dist-row"><span>Equivalente semanal</span><strong id="dist-weekly">€ 0</strong></div>
+        <div class="dist-row"><span>Equivalente diario</span><strong id="dist-daily">€ 0</strong></div>
+        <label for="dist-savings-input" style="display:block;font-size:12px;font-weight:700;margin-top:14px;">Ahorro de este mes (€)</label>
+        <div class="dist-edit">
+          <input type="number" id="dist-savings-input" min="0" step="10" inputmode="decimal" />
+          <button class="dist-btn" onclick="saveMonthlyBudget()">Guardar</button>
+          <button class="dist-btn secondary" id="dist-remove-btn" onclick="removeMonthlyBudget()">Quitar ajuste</button>
+        </div>
+        <div class="dist-note" id="dist-note"></div>
+      </div>
+
       <!-- Summary -->
       <div class="budget-summary">
         <div class="bsum-card">
@@ -1592,7 +1627,7 @@
           <span class="help-item-ico">🎯</span>
           <div class="help-item-text">
             <div class="help-item-title">Límites por categoría</div>
-            <div class="help-item-desc">En la pestaña <span class="help-badge">Presupuesto</span> toca <em>Editar límites</em> para fijar cuánto puedes gastar al mes en cada categoría (alimentación, hogar, ocio…).</div>
+            <div class="help-item-desc">Arriba de la pestaña <span class="help-badge">Presupuesto</span> distribuyes el mes: ahorro editable (600 € de partida, vale para ese mes y los siguientes) y el resto para todo lo demás según los ingresos y pagos programados. Debajo, toca <em>Editar límites</em> para fijar cuánto puedes gastar en cada categoría.</div>
           </div>
         </div>
         <div class="help-item">
@@ -1732,13 +1767,23 @@
       <div class="app-version-card">
         <span class="app-ver-logo">🏠</span>
         <div class="app-ver-name">Home Finance</div>
-        <div class="app-ver-badge">v1.09</div>
+        <div class="app-ver-badge">v1.10</div>
         <div class="app-ver-date">Julio 2026 · Desarrollado para uso familiar</div>
       </div>
 
       <!-- Changelog -->
       <div class="changelog-title">
         <i class="fa-solid fa-clock-rotate-left"></i> Historial de cambios
+      </div>
+
+      <!-- v1.10 -->
+      <div class="cl-entry">
+        <div class="cl-version">Versión 1.10</div>
+        <div class="cl-date">Diciembre 2026 — Distribución mensual</div>
+        <div class="cl-change">
+          <span class="cl-change-ico">🎯</span>
+          <span class="cl-change-text"><span class="cl-tag new">NUEVO</span><strong>Distribución del mes:</strong> arriba de Presupuesto, ahorro editable por mes (600 € de partida, con herencia a los meses siguientes) y presupuesto para todo lo demás calculado desde los ingresos y pagos programados de la cuenta activa, con equivalente semanal y diario. Debajo quedan los límites por categoría.</span>
+        </div>
       </div>
 
       <!-- v1.09 -->
@@ -1888,7 +1933,7 @@
       </div>
 
       <div class="info-footer">
-        🏠 Home Finance · v1.09<br>
+        🏠 Home Finance · v1.10<br>
         Datos guardados en tu dispositivo y en la nube
       </div>
 
@@ -1899,7 +1944,7 @@
   <div class="overlay" id="cloud-overlay" onclick="closeOnBg(event,'cloud-overlay')">
     <div class="sheet">
       <div class="handle"></div>
-      <div class="sheet-title">☁️ Cuenta y sincronización · v1.09</div>
+      <div class="sheet-title">☁️ Cuenta y sincronización · v1.10</div>
 
       <!-- Logged OUT view -->
       <div id="cloud-logged-out">
@@ -2075,6 +2120,7 @@ const DAY_NAMES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','S
 ═══════════════════════════════════════════════════════════ */
 let transactions      = [];
 let limits            = {};          // { "2026-07": { alimentacion:500, ... } }
+let monthlyBudgets    = {};          // { "2027-01": { savings:600 } }
 let scheduledPayments = [];          // { id, type:'expense'|'income', desc, amount, category, date, paid, notifyDate, notifyTime, recurrence, recurrenceMonths }
 let homeName          = 'Home Finance 🏠';
 let currentFamilyId   = null;
@@ -2091,6 +2137,8 @@ let editingTxId       = null;
 let calYear   = new Date().getFullYear();
 let calMonth  = new Date().getMonth();   // 0-indexed
 let calSelDay = null;
+let budgetYear  = new Date().getFullYear();
+let budgetMonth = new Date().getMonth(); // 0-indexed, mes de la distribución
 let panelDate = null;
 let schedSelCat = 'hogar';
 let schedType = 'expense';
@@ -2105,6 +2153,7 @@ function load() {
   try {
     transactions      = JSON.parse(localStorage.getItem('hf2_tx')    || '[]');
     limits            = JSON.parse(localStorage.getItem('hf2_lim')   || '{}');
+    monthlyBudgets    = normalizeMonthlyBudgets(JSON.parse(localStorage.getItem('hf2_mbud') || '{}'));
     scheduledPayments = JSON.parse(localStorage.getItem('hf2_sched') || '[]');
     customCategories  = JSON.parse(localStorage.getItem('hf2_cats')  || '[]');
     homeName          = localStorage.getItem('hf2_name') || 'Home Finance 🏠';
@@ -2120,6 +2169,7 @@ function load() {
 function saveLocal() {
   localStorage.setItem('hf2_tx',    JSON.stringify(transactions));
   localStorage.setItem('hf2_lim',   JSON.stringify(limits));
+  localStorage.setItem('hf2_mbud',  JSON.stringify(monthlyBudgets));
   localStorage.setItem('hf2_sched', JSON.stringify(scheduledPayments));
   localStorage.setItem('hf2_cats',  JSON.stringify(customCategories));
   localStorage.setItem('hf2_name',  homeName);
@@ -2235,6 +2285,7 @@ function initFirebase() {
           transactions      = [];
           scheduledPayments = [];
           limits            = {};
+          monthlyBudgets = {};
           customCategories  = [];
           homeName          = 'Home Finance 🏠';
           currentFamilyId   = null;
@@ -2430,6 +2481,7 @@ async function toggleFamilyView(mode) {
   transactions = [];
   scheduledPayments = [];
   limits = {};
+  monthlyBudgets = {};
   homeName = currentFamilyId ? 'Familia Compartida' : 'Home Finance 🏠';
   
   saveLocal();
@@ -2453,6 +2505,7 @@ async function generateFamilyCode() {
   transactions = [];
   scheduledPayments = [];
   limits = {};
+  monthlyBudgets = {};
   homeName = 'Familia Compartida';
   
   saveLocal();
@@ -2479,6 +2532,7 @@ async function joinFamily() {
   transactions = [];
   scheduledPayments = [];
   limits = {};
+  monthlyBudgets = {};
   homeName = 'Familia Compartida';
   
   saveLocal();
@@ -2502,6 +2556,7 @@ async function leaveFamily() {
   transactions = [];
   scheduledPayments = [];
   limits = {};
+  monthlyBudgets = {};
   homeName = 'Home Finance 🏠';
   
   saveLocal();
@@ -2527,6 +2582,7 @@ async function saveToCloud() {
       transactions,
       scheduledPayments,
       limits,
+      monthlyBudgets,
       customCategories,
       homeName,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -2554,6 +2610,7 @@ async function loadFromCloud() {
       transactions      = d.transactions      || [];
       scheduledPayments = d.scheduledPayments || [];
       limits            = d.limits            || {};
+      monthlyBudgets    = normalizeMonthlyBudgets(d.monthlyBudgets || {});
       customCategories  = d.customCategories  || [];
       homeName          = d.homeName          || (currentFamilyId ? 'Familia Compartida' : 'Home Finance 🏠');
       updateCats();
@@ -2568,6 +2625,7 @@ async function loadFromCloud() {
         transactions = [];
         scheduledPayments = [];
         limits = {};
+        monthlyBudgets = {};
         homeName = currentFamilyId ? 'Familia Compartida' : 'Home Finance 🏠';
         await saveToCloud();
       }
@@ -2588,6 +2646,7 @@ async function loadFromCloud() {
       transactions      = d.transactions      || transactions;
       scheduledPayments = d.scheduledPayments || scheduledPayments;
       limits            = d.limits            || limits;
+      monthlyBudgets    = d.monthlyBudgets ? normalizeMonthlyBudgets(d.monthlyBudgets) : monthlyBudgets;
       customCategories  = d.customCategories  || customCategories;
       homeName          = d.homeName          || homeName;
       updateCats();
@@ -2927,7 +2986,97 @@ function renderHome() {
 /* ═══════════════════════════════════════════════════════════
    VIEW: PRESUPUESTO
 ═══════════════════════════════════════════════════════════ */
+
+/* ─── Distribución mensual: ahorro + resto ─────────────────
+   monthlyBudgets guarda solo ajustes por mes ("YYYY-MM").
+   Sin ajuste rige el último anterior; si no hay, 600 €. */
+const DEF_MONTHLY_SAVINGS = 600;
+function normalizeMonthlyBudgets(obj) {
+  const out = {};
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
+  Object.keys(obj).sort().forEach(mk => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mk)) return;
+    const raw = obj[mk];
+    const savings = Number(raw && typeof raw === 'object' ? raw.savings : raw);
+    if (Number.isFinite(savings) && savings >= 0) out[mk] = { savings };
+  });
+  return out;
+}
+function resolveSavingsBudget(monthKey, budgets) {
+  const clean = normalizeMonthlyBudgets(budgets || {});
+  const keys = Object.keys(clean).filter(mk => mk <= monthKey).sort();
+  if (!keys.length) return { savings: DEF_MONTHLY_SAVINGS, sourceKey: null, explicit: false };
+  const sourceKey = keys[keys.length - 1];
+  return { savings: clean[sourceKey].savings, sourceKey, explicit: sourceKey === monthKey };
+}
+function calcMonthlyDistribution(income, fixed, savings, daysInMonth) {
+  const inc = Number(income) || 0, fix = Number(fixed) || 0, sav = Number(savings) || 0;
+  const days = Math.max(1, Number(daysInMonth) || 30);
+  const rest = inc - fix - sav;
+  return { income: inc, fixed: fix, savings: sav, rest, weekly: rest / (days / 7), daily: rest / days };
+}
+function scheduledTotalsForMonth(year, month) {
+  const visible = getVisibleScheduled(year, month);
+  return {
+    income: visible.filter(x => schedTypeOf(x) === 'income').reduce((sum,x)=>sum+(+x.amount||0),0),
+    fixed:  visible.filter(x => schedTypeOf(x) !== 'income').reduce((sum,x)=>sum+(+x.amount||0),0)
+  };
+}
+function changeBudgetMonth(delta) {
+  budgetMonth += delta;
+  if (budgetMonth < 0) { budgetMonth = 11; budgetYear--; }
+  if (budgetMonth > 11) { budgetMonth = 0; budgetYear++; }
+  renderBudget();
+}
+function saveMonthlyBudget() {
+  const input = document.getElementById('dist-savings-input');
+  const savings = parseFloat(String(input.value).replace(',', '.'));
+  if (!Number.isFinite(savings) || savings < 0) { toast('⚠ Pon un ahorro válido', false); return; }
+  monthlyBudgets[monthKeyOf(budgetYear, budgetMonth)] = { savings };
+  save();
+  renderBudget();
+  toast('✅ Presupuesto de ahorro guardado');
+}
+function removeMonthlyBudget() {
+  const mk = monthKeyOf(budgetYear, budgetMonth);
+  if (!monthlyBudgets[mk]) return;
+  delete monthlyBudgets[mk];
+  save();
+  renderBudget();
+  toast('✅ Ajuste quitado');
+}
+function renderMonthlyDistribution() {
+  const mk = monthKeyOf(budgetYear, budgetMonth);
+  const resolved = resolveSavingsBudget(mk, monthlyBudgets);
+  const totals = scheduledTotalsForMonth(budgetYear, budgetMonth);
+  const days = new Date(budgetYear, budgetMonth + 1, 0).getDate();
+  const dist = calcMonthlyDistribution(totals.income, totals.fixed, resolved.savings, days);
+  const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+  set('dist-month-label', `${MESES[budgetMonth]} ${budgetYear}`);
+  set('dist-income', '€ ' + fmt(dist.income));
+  set('dist-fixed', '−€ ' + fmt(dist.fixed));
+  set('dist-savings', '−€ ' + fmt(dist.savings));
+  set('dist-rest', '€ ' + fmt(dist.rest));
+  set('dist-weekly', '€ ' + fmt(dist.weekly));
+  set('dist-daily', '€ ' + fmt(dist.daily));
+  const restEl = document.getElementById('dist-rest');
+  if (restEl) restEl.style.color = dist.rest < 0 ? 'var(--red)' : 'var(--green)';
+  const input = document.getElementById('dist-savings-input');
+  if (input && document.activeElement !== input) input.value = resolved.savings;
+  const removeBtn = document.getElementById('dist-remove-btn');
+  if (removeBtn) removeBtn.style.display = resolved.explicit ? '' : 'none';
+  const note = document.getElementById('dist-note');
+  if (note) {
+    note.textContent = resolved.explicit
+      ? `Ajuste guardado para ${MESES[budgetMonth].toLowerCase()} de ${budgetYear}: vale para este mes y los siguientes hasta que pongas otro. Quítalo para volver al anterior o a los ${fmt(DEF_MONTHLY_SAVINGS)} € de partida.`
+      : resolved.sourceKey
+        ? `Ahorro heredado del ajuste de ${resolved.sourceKey}. Guarda otro importe si quieres cambiarlo desde este mes.`
+        : `Ahorro de partida: ${fmt(DEF_MONTHLY_SAVINGS)} €. Guarda otro importe si quieres cambiarlo desde este mes.`;
+  }
+}
+
 function renderBudget() {
+  renderMonthlyDistribution();
   const lims = getLimits();
   const txs  = monthTx();
 
@@ -4272,7 +4421,7 @@ function buildPrepare2027Plan(privateData, familyData) {
 function downloadPrepare2027Backup(privateData, familyData) {
   const backup = {
     app: 'Home Finance',
-    version: '1.09',
+    version: '1.10',
     exportedAt: new Date().toISOString(),
     motivo: 'Copia antes de copiar programados a familia y limpiar 2026',
     privada: privateData || {},
@@ -4360,6 +4509,7 @@ async function prepare2027() {
     await familyRef.set({
       transactions: plan.family.transactions,
       scheduledPayments: plan.scheduledPayments,
+      monthlyBudgets: normalizeMonthlyBudgets(familyData.monthlyBudgets || {}),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
     familyWritten = true;
@@ -4367,6 +4517,7 @@ async function prepare2027() {
     await privateRef.set({
       transactions: plan.private.transactions,
       scheduledPayments: plan.scheduledPayments,
+      monthlyBudgets: normalizeMonthlyBudgets(privateData.monthlyBudgets || {}),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
 
@@ -4375,6 +4526,7 @@ async function prepare2027() {
     transactions = currentPlan.transactions;
     scheduledPayments = plan.scheduledPayments;
     if (currentData.limits) limits = currentData.limits;
+    monthlyBudgets = normalizeMonthlyBudgets(currentData.monthlyBudgets || {});
     if (currentData.customCategories) customCategories = currentData.customCategories;
     if (currentData.homeName) homeName = currentData.homeName;
     updateCats();
