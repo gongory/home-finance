@@ -1767,13 +1767,23 @@
       <div class="app-version-card">
         <span class="app-ver-logo">🏠</span>
         <div class="app-ver-name">Home Finance</div>
-        <div class="app-ver-badge">v1.10</div>
+        <div class="app-ver-badge">v1.11</div>
         <div class="app-ver-date">Julio 2026 · Desarrollado para uso familiar</div>
       </div>
 
       <!-- Changelog -->
       <div class="changelog-title">
         <i class="fa-solid fa-clock-rotate-left"></i> Historial de cambios
+      </div>
+
+      <!-- v1.11 -->
+      <div class="cl-entry">
+        <div class="cl-version">Versión 1.11</div>
+        <div class="cl-date">Diciembre 2026 — Limpiar duplicados</div>
+        <div class="cl-change">
+          <span class="cl-change-ico">🧽</span>
+          <span class="cl-change-text"><span class="cl-tag new">NUEVO</span><strong>Limpiar duplicados:</strong> en Cuenta y sincronización, detecta programados viejos duplicados en la cuenta activa solo si existe su equivalente bueno, enseña la lista exacta, descarga copia de seguridad y los borra tras tu confirmación, sin tocar movimientos ni presupuestos.</span>
+        </div>
       </div>
 
       <!-- v1.10 -->
@@ -1933,7 +1943,7 @@
       </div>
 
       <div class="info-footer">
-        🏠 Home Finance · v1.10<br>
+        🏠 Home Finance · v1.11<br>
         Datos guardados en tu dispositivo y en la nube
       </div>
 
@@ -1944,7 +1954,7 @@
   <div class="overlay" id="cloud-overlay" onclick="closeOnBg(event,'cloud-overlay')">
     <div class="sheet">
       <div class="handle"></div>
-      <div class="sheet-title">☁️ Cuenta y sincronización · v1.10</div>
+      <div class="sheet-title">☁️ Cuenta y sincronización · v1.11</div>
 
       <!-- Logged OUT view -->
       <div id="cloud-logged-out">
@@ -2042,6 +2052,12 @@
           </div>
           <button class="btn-save" id="prepare-2027-btn" onclick="prepare2027()" style="background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 4px 16px rgba(245,158,11,.35);">
             <i class="fa-solid fa-broom" style="margin-right:7px;"></i>Copiar programados a familia y limpiar 2026
+          </button>
+          <div style="font-size: 12px; color: var(--muted); line-height: 1.55; margin: 12px 0 10px;">
+            Si al juntar las cuentas quedaron programados viejos duplicados en la cuenta que tengas abierta (privada o familiar), este botón los detecta solo cuando existe su equivalente bueno, te enseña la lista exacta y descarga una copia antes de borrarlos.
+          </div>
+          <button class="btn-save" id="clean-duplicates-btn" onclick="cleanDuplicateScheduled()" style="background:linear-gradient(135deg,#0ea5e9,#0284c7);box-shadow:0 4px 16px rgba(14,165,233,.35);">
+            <i class="fa-solid fa-copy" style="margin-right:7px;"></i>Limpiar duplicados
           </button>
         </div>
 
@@ -4421,7 +4437,7 @@ function buildPrepare2027Plan(privateData, familyData) {
 function downloadPrepare2027Backup(privateData, familyData) {
   const backup = {
     app: 'Home Finance',
-    version: '1.10',
+    version: '1.11',
     exportedAt: new Date().toISOString(),
     motivo: 'Copia antes de copiar programados a familia y limpiar 2026',
     privada: privateData || {},
@@ -4568,6 +4584,186 @@ async function prepare2027() {
   } finally {
     cloudSyncing = false;
     prepare2027Running = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = btnHtml; }
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+   LIMPIAR DUPLICADOS (v1.11)
+   Al juntar privada y familiar con Preparar 2027 pudieron
+   quedar programados viejos con nombre ligeramente distinto
+   junto a su equivalente bueno. Este botón, en la cuenta
+   activa, detecta SOLO esos viejos concretos y únicamente
+   si el equivalente bueno existe en la misma cuenta.
+   Enseña la lista exacta, descarga copia JSON de la cuenta
+   activa y, tras confirmación, borra solo esos programados
+   y sincroniza. No toca movimientos, categorías, límites
+   ni monthlyBudgets. Idempotente: sin duplicados, no toca
+   nada. Las funciones de detección son puras para probarlas.
+═══════════════════════════════════════════════════════════ */
+const DUPLICATE_SCHED_RULES = [
+  { old:  { desc: 'marine raider', amount: 10,     day: 1  },
+    good: [{ desc: 'cuota marines raider', amount: 10, day: 1 }] },
+  { old:  { desc: 'prestamo', amount: 287.40, day: 5  },
+    good: [{ desc: 'prestamo 2', amount: 287.40, day: 5 }] },
+  { old:  { desc: 'revolut', amount: 40,     day: 15 },
+    good: [{ desc: 'revolut daniel', amount: 40, day: 15 }] },
+  { old:  { desc: 'icloud apple', amount: 1.49, day: 22 },
+    good: [{ desc: 'guru maps', amount: 1.49, day: 22 },
+           { desc: 'icloud apple', amount: 2.99, day: 24 },
+           { desc: 'icloud', amount: 2.99, day: 24 }] },
+  { old:  { desc: 'long drive', amount: 13.26, day: 26 },
+    good: [{ desc: 'volkswagen long drive', amount: 13.69, day: 26 }] }
+];
+let cleanDuplicatesRunning = false;
+
+function matchesSchedSpec(s, spec) {
+  if (!s || !spec) return false;
+  if (schedTypeOf(s) !== 'expense') return false;
+  // Solo series mensuales: un pago único con ese nombre no es el duplicado.
+  if (schedRecurrenceOf(s) !== 'monthly') return false;
+  if (normalizeSchedDesc(s.desc) !== spec.desc) return false;
+  if (Math.abs(Number(s.amount) - spec.amount) >= 0.005) return false;
+  return schedDayOf(s) === spec.day;
+}
+function findDuplicateScheduled(list) {
+  const items = Array.isArray(list) ? list : [];
+  const duplicates = [];
+  DUPLICATE_SCHED_RULES.forEach(rule => {
+    const olds = items.filter(s => matchesSchedSpec(s, rule.old));
+    if (!olds.length) return;
+    // Sin equivalente bueno en la misma cuenta, no se marca nada.
+    const hasGood = items.some(s =>
+      !olds.includes(s) && rule.good.some(spec => matchesSchedSpec(s, spec)));
+    if (hasGood) duplicates.push(...olds);
+  });
+  const total = duplicates.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+  return { duplicates, total: Math.round(total * 100) / 100 };
+}
+function downloadCleanDuplicatesBackup(accountData, accountLabel) {
+  const backup = {
+    app: 'Home Finance',
+    version: '1.11',
+    exportedAt: new Date().toISOString(),
+    motivo: 'Copia de la cuenta ' + accountLabel + ' antes de limpiar duplicados',
+    cuenta: accountLabel,
+    datos: accountData || {}
+  };
+  const json = JSON.stringify(backup, (key, value) => {
+    if (value && typeof value.toDate === 'function') {
+      try { return value.toDate().toISOString(); } catch(e) { return String(value); }
+    }
+    return value;
+  }, 2);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'home-finance-copia-antes-limpiar-duplicados.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch(e) {
+    URL.revokeObjectURL(url);
+    return false;
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
+}
+async function cleanDuplicateScheduled() {
+  if (cleanDuplicatesRunning) return;
+  if (!FIREBASE_READY || !currentUser || !fbDb) {
+    alert('⚠ Inicia sesión en la nube primero. No se ha tocado nada.');
+    return;
+  }
+  const accountLabel = currentFamilyId ? 'familiar' : 'privada';
+  const btn = document.getElementById('clean-duplicates-btn');
+  const btnHtml = btn ? btn.innerHTML : '';
+  cleanDuplicatesRunning = true;
+  if (btn) { btn.disabled = true; btn.textContent = 'Buscando duplicados…'; }
+  setSyncDot('syncing');
+  setCloudStatus('🔄', 'Buscando duplicados...', 'Leyendo la cuenta ' + accountLabel);
+
+  let backupDownloaded = false;
+  try {
+    // Estado fresco de la nube de la cuenta activa, no la copia local.
+    const ref = getCloudRef();
+    const doc = await ref.get();
+    const accountData = doc.exists ? (doc.data() || {}) : {};
+    const list = Array.isArray(accountData.scheduledPayments)
+      ? accountData.scheduledPayments : [];
+    const { duplicates, total } = findDuplicateScheduled(list);
+
+    if (!duplicates.length) {
+      setSyncDot('synced');
+      setCloudStatus('🟢', 'Sincronizado', 'Sin duplicados en la cuenta ' + accountLabel);
+      alert('✅ No hay duplicados que limpiar en la cuenta ' + accountLabel +
+            '.\n\nNo se ha tocado nada.');
+      return;
+    }
+
+    const lines = duplicates
+      .slice()
+      .sort((a, b) => schedDayOf(a) - schedDayOf(b))
+      .map(s => '• ' + s.desc + ' — ' + fmt(Number(s.amount)) +
+                ' €, día ' + schedDayOf(s))
+      .join('\n');
+    const ok = confirm(
+      '¿Limpiar duplicados en la cuenta ' + accountLabel + '?\n\n' +
+      'Se borrarán solo estos programados viejos, porque ya existe su equivalente bueno en esta cuenta:\n\n' +
+      lines + '\n\n' +
+      'Tus pagos programados bajarán ' + fmt(total) + ' € al mes.\n' +
+      'No se tocan movimientos, categorías ni presupuestos.\n' +
+      'Antes de borrar se descargará una copia de seguridad JSON de esta cuenta.\n\n' +
+      'Pulsa Aceptar solo si quieres borrarlos ahora.'
+    );
+    if (!ok) {
+      setSyncDot('synced');
+      setCloudStatus('🟢', 'Sincronizado', 'Operación cancelada; no se ha tocado nada');
+      toast('Operación cancelada. No se ha tocado nada.');
+      return;
+    }
+
+    backupDownloaded = downloadCleanDuplicatesBackup(accountData, accountLabel);
+    if (!backupDownloaded) {
+      throw new Error('No se pudo iniciar la descarga de la copia de seguridad. No se ha borrado nada.');
+    }
+
+    const remaining = list.filter(s => !duplicates.includes(s));
+    cloudSyncing = true;
+    await ref.set({
+      scheduledPayments: remaining,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    cloudSyncing = false;
+
+    scheduledPayments = remaining;
+    saveLocal();
+    renderHome();
+    if (document.getElementById('view-budget').classList.contains('active')) renderBudget();
+    if (document.getElementById('view-calendar').classList.contains('active')) renderCalendar();
+
+    setSyncDot('synced');
+    setCloudStatus('🟢', 'Sincronizado', 'Duplicados limpiados en la cuenta ' + accountLabel);
+    alert(
+      '✅ Duplicados limpiados en la cuenta ' + accountLabel + '.\n\n' +
+      'Borrados: ' + duplicates.length + ' programados (' + fmt(total) + ' €/mes menos).\n' +
+      'Copia de seguridad descargada: home-finance-copia-antes-limpiar-duplicados.json'
+    );
+  } catch(e) {
+    cloudSyncing = false;
+    console.error('Limpiar duplicados:', e);
+    setSyncDot('error');
+    setCloudStatus('🔴', 'No se pudieron limpiar los duplicados', e.message);
+    alert(
+      '⚠ No se pudo completar la limpieza.' +
+      (backupDownloaded ? '\nLa copia de seguridad sí se descargó.' : '') +
+      '\n\nPuedes reintentarlo: el botón solo borra los duplicados que sigan existiendo.\n\nError: ' + e.message
+    );
+  } finally {
+    cleanDuplicatesRunning = false;
     if (btn) { btn.disabled = false; btn.innerHTML = btnHtml; }
   }
 }
