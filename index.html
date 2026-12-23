@@ -1732,13 +1732,23 @@
       <div class="app-version-card">
         <span class="app-ver-logo">🏠</span>
         <div class="app-ver-name">Home Finance</div>
-        <div class="app-ver-badge">v1.08</div>
+        <div class="app-ver-badge">v1.09</div>
         <div class="app-ver-date">Julio 2026 · Desarrollado para uso familiar</div>
       </div>
 
       <!-- Changelog -->
       <div class="changelog-title">
         <i class="fa-solid fa-clock-rotate-left"></i> Historial de cambios
+      </div>
+
+      <!-- v1.09 -->
+      <div class="cl-entry">
+        <div class="cl-version">Versión 1.09</div>
+        <div class="cl-date">Diciembre 2026 — Preparar 2027</div>
+        <div class="cl-change">
+          <span class="cl-change-ico">🧹</span>
+          <span class="cl-change-text"><span class="cl-tag new">NUEVO</span><strong>Preparar 2027:</strong> desde Cuenta y sincronización puedes copiar los programados de la cuenta privada a la familiar sin duplicar, guardar antes una copia de seguridad y limpiar el historial hasta 2026 en ambas cuentas, dejando los programados desde 2027.</span>
+        </div>
       </div>
 
       <!-- v1.08 -->
@@ -1878,7 +1888,7 @@
       </div>
 
       <div class="info-footer">
-        🏠 Home Finance · v1.08<br>
+        🏠 Home Finance · v1.09<br>
         Datos guardados en tu dispositivo y en la nube
       </div>
 
@@ -1889,7 +1899,7 @@
   <div class="overlay" id="cloud-overlay" onclick="closeOnBg(event,'cloud-overlay')">
     <div class="sheet">
       <div class="handle"></div>
-      <div class="sheet-title">☁️ Cuenta y sincronización</div>
+      <div class="sheet-title">☁️ Cuenta y sincronización · v1.09</div>
 
       <!-- Logged OUT view -->
       <div id="cloud-logged-out">
@@ -1977,6 +1987,16 @@
           </button>
           <button class="btn-delete" onclick="leaveFamily()" id="btn-leave-family" style="display: none; padding: 10px; font-size: 13px; margin-top: 6px;">
             Desvincular Familia
+          </button>
+        </div>
+
+        <div class="family-section" style="margin: 15px 0; padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r);">
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">🧹 Preparar 2027</div>
+          <div style="font-size: 12px; color: var(--muted); line-height: 1.55; margin-bottom: 10px;">
+            Copia los programados de tu cuenta privada a la familiar sin duplicar, descarga antes una copia de seguridad y borra el historial hasta el 31/12/2026 en ambas cuentas. Deja nóminas, pagos y pagas extra programados desde 2027, conservando categorías y presupuestos.
+          </div>
+          <button class="btn-save" id="prepare-2027-btn" onclick="prepare2027()" style="background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 4px 16px rgba(245,158,11,.35);">
+            <i class="fa-solid fa-broom" style="margin-right:7px;"></i>Copiar programados a familia y limpiar 2026
           </button>
         </div>
 
@@ -2630,6 +2650,10 @@ function uniqueId(base) {
   while (used.has(id)) id++;
   return id;
 }
+function schedDayOf(s) {
+  const d = Number(s && s.recurrenceDay);
+  return d >= 1 && d <= 31 ? d : parseDateStr(s && s.date).d;
+}
 function schedMonthsOf(s) {
   if (!s || !Array.isArray(s.recurrenceMonths)) return [];
   return [...new Set(s.recurrenceMonths.map(Number).filter(m => m >= 1 && m <= 12))].sort((a,b)=>a-b);
@@ -2674,7 +2698,7 @@ function nextScheduledDate(s, fromStr) {
     const step = r === 'monthly' ? 1 : 12;
     for (let k = 1; k <= 600; k++) {
       const total = (base.y * 12 + (base.m - 1)) + k * step;
-      const cand = makeDateStr(Math.floor(total/12), (total % 12) + 1, base.d);
+      const cand = makeDateStr(Math.floor(total/12), (total % 12) + 1, schedDayOf(s));
       if (cand > from) return cand;
     }
     return null;
@@ -2685,7 +2709,7 @@ function nextScheduledDate(s, fromStr) {
     const startYear = parseDateStr(from).y;
     for (let y = startYear; y <= startYear + 60; y++) {
       for (const m of months) {
-        const cand = makeDateStr(y, m, base.d);
+        const cand = makeDateStr(y, m, schedDayOf(s));
         if (cand > from) return cand;
       }
     }
@@ -2713,7 +2737,7 @@ function projectedDatesInMonth(s, year, month) {
     const step = s.recurrence === 'monthly' ? 1 : 12;
     for (let k = 1; k <= 600; k++) {
       const total = (base.y * 12 + (base.m - 1)) + k * step;
-      const cand = makeDateStr(Math.floor(total/12), (total % 12) + 1, base.d);
+      const cand = makeDateStr(Math.floor(total/12), (total % 12) + 1, schedDayOf(s));
       if (cand.slice(0,7) > targetKey) break;
       if (cand.slice(0,7) === targetKey) out.push(cand);
     }
@@ -2721,7 +2745,7 @@ function projectedDatesInMonth(s, year, month) {
   }
   if (s.recurrence === 'months') {
     if (!schedMonthsOf(s).includes(month+1)) return [];
-    const cand = makeDateStr(year, month+1, base.d);
+    const cand = makeDateStr(year, month+1, schedDayOf(s));
     if (cand > s.date) out.push(cand);
     return out;
   }
@@ -3597,7 +3621,8 @@ function saveScheduled() {
   scheduledPayments.push({
     id, seriesId: id, type: schedType, desc, amount,
     category: schedSelCat, date: panelDate, paid: false,
-    notifyDate, notifyTime, recurrence, recurrenceMonths
+    notifyDate, notifyTime, recurrence, recurrenceMonths,
+    recurrenceDay: parseDateStr(panelDate).d
   });
   save();
   closeSheet('sched-overlay');
@@ -3678,7 +3703,8 @@ function updateScheduled() {
 
   scheduledPayments[idx] = {
     ...prev, type: editSchedType, desc, amount, category: editSchedCat,
-    date, notifyDate, notifyTime, recurrence, recurrenceMonths, ...linkFields
+    date, notifyDate, notifyTime, recurrence, recurrenceMonths,
+    recurrenceDay: parseDateStr(date).d, ...linkFields
   };
   save();
   closeSheet('edit-sched-overlay');
@@ -3851,7 +3877,8 @@ function markSchedPaid(id) {
         desc: s.desc, amount: s.amount, category: s.category,
         date: nextDateStr, paid: false,
         notifyDate: nextNotifyDate, notifyTime: s.notifyTime || '09:00',
-        recurrence: s.recurrence, recurrenceMonths: schedMonthsOf(s)
+        recurrence: s.recurrence, recurrenceMonths: schedMonthsOf(s),
+        recurrenceDay: schedDayOf(s)
       });
     }
   }
@@ -4044,6 +4071,352 @@ async function copyTransactionToOtherAccount() {
     setSyncDot('error');
     console.error(e);
     toast('❌ Error al copiar', false);
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+   PREPARAR 2027
+   Copia los programados privada → familia sin duplicar,
+   limpia el historial hasta 2026 en ambas cuentas y deja
+   una única ocurrencia pendiente por serie desde 2027.
+   Las funciones de cálculo son puras para poder probarlas.
+═══════════════════════════════════════════════════════════ */
+const PREPARE_2027_CUTOFF = '2027-01-01';
+const PREPARE_2027_LAST_OLD = '2026-12-31';
+let prepare2027Running = false;
+
+function isValidDateStr(str) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(str || ''))) return false;
+  const { y, m, d } = parseDateStr(str);
+  return m >= 1 && m <= 12 && d >= 1 && d <= new Date(y, m, 0).getDate();
+}
+function normalizeSchedDesc(desc) {
+  return String(desc || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().trim().replace(/\s+/g, ' ');
+}
+function schedRecurrenceOf(s) {
+  const r = s && s.recurrence;
+  return ['weekly','monthly','yearly','months'].includes(r) ? r : 'none';
+}
+function firstScheduledDate2027(s) {
+  if (!s || !isValidDateStr(s.date)) return null;
+  const recurrence = schedRecurrenceOf(s);
+  const base = parseDateStr(s.date);
+  const threshold = s.date >= PREPARE_2027_CUTOFF ? s.date : PREPARE_2027_CUTOFF;
+
+  if (recurrence === 'none') {
+    return s.date >= PREPARE_2027_CUTOFF ? s.date : null;
+  }
+  if (recurrence === 'weekly') {
+    let cur = s.date;
+    while (cur < threshold) cur = addDaysStr(cur, 7);
+    return cur;
+  }
+  if (recurrence === 'monthly') {
+    const start = parseDateStr(threshold);
+    for (let k = 0; k < 240; k++) {
+      const total = (start.y * 12 + (start.m - 1)) + k;
+      const cand = makeDateStr(Math.floor(total / 12), (total % 12) + 1, schedDayOf(s));
+      if (cand >= threshold) return cand;
+    }
+    return null;
+  }
+  if (recurrence === 'yearly') {
+    const startYear = parseDateStr(threshold).y;
+    for (let y = startYear; y <= startYear + 20; y++) {
+      const cand = makeDateStr(y, base.m, schedDayOf(s));
+      if (cand >= threshold) return cand;
+    }
+    return null;
+  }
+  // Meses elegidos (p. ej. pagas extra): primera fecha elegida desde 2027.
+  const months = schedMonthsOf(s).length ? schedMonthsOf(s) : [base.m];
+  const startYear = parseDateStr(threshold).y;
+  for (let y = startYear; y <= startYear + 20; y++) {
+    for (const m of months) {
+      const cand = makeDateStr(y, m, schedDayOf(s));
+      if (cand >= threshold) return cand;
+    }
+  }
+  return null;
+}
+function schedConflictKey2027(s) {
+  const recurrence = schedRecurrenceOf(s);
+  const base = parseDateStr(s.date);
+  let dayKey;
+  if (recurrence === 'weekly') {
+    dayKey = 'wd' + new Date(Date.UTC(base.y, base.m - 1, base.d)).getUTCDay();
+  } else if (recurrence === 'yearly') {
+    dayKey = base.m + '-' + schedDayOf(s);
+  } else if (recurrence === 'none') {
+    dayKey = s.date;
+  } else {
+    dayKey = 'd' + schedDayOf(s);
+  }
+  return [
+    schedTypeOf(s), normalizeSchedDesc(s.desc), recurrence,
+    recurrence === 'months' ? schedMonthsOf(s).join(',') : '', dayKey
+  ].join('|');
+}
+function normalizeScheduledFor2027(s) {
+  const date = firstScheduledDate2027(s);
+  if (!date) return null;
+  const recurrence = schedRecurrenceOf(s);
+  let notifyDate = date;
+  if (isValidDateStr(s.notifyDate) && isValidDateStr(s.date)) {
+    const offset = diffDaysStr(s.date, s.notifyDate);
+    // Conserva avisos razonables (mismo día, día antes, etc.).
+    if (offset >= -60 && offset <= 60) notifyDate = addDaysStr(date, offset);
+  }
+  const notifyTime = /^\d{2}:\d{2}$/.test(String(s.notifyTime || '')) ? s.notifyTime : '09:00';
+  const out = {
+    ...s,
+    type: schedTypeOf(s),
+    date,
+    paid: false,
+    notifyDate,
+    notifyTime,
+    recurrence,
+    recurrenceMonths: recurrence === 'months'
+      ? (schedMonthsOf(s).length ? schedMonthsOf(s) : [parseDateStr(s.date).m])
+      : [],
+    recurrenceDay: schedDayOf(s)
+  };
+  if (!out.id) out.id = out.seriesId || ('hf2027-' + schedConflictKey2027(s));
+  if (!out.seriesId) out.seriesId = out.id;
+  // Si la ocurrencia cambia, la vinculación externa anterior ya no
+  // representa este evento: se limpia para no omitir ni duplicar.
+  const eventChanged = s.date !== date || s.notifyDate !== notifyDate ||
+    (s.notifyTime || '09:00') !== notifyTime || schedTypeOf(s) !== out.type;
+  if (eventChanged) {
+    out.calendarLinkedAt = null;
+    out.calendarUid = null;
+    out.calendarSignature = null;
+  }
+  return out;
+}
+function stableSchedNumericId(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return 1000000000 + (Math.abs(h) % 1000000000);
+}
+function mergeScheduledFor2027(privateList, familyList) {
+  const groups = new Map();
+  const add = (list, sourcePriority) => {
+    (Array.isArray(list) ? list : []).forEach((s, index) => {
+      if (!s || !isValidDateStr(s.date)) return;
+      const normalized = normalizeScheduledFor2027(s);
+      if (!normalized) return; // único de 2026 o anterior: fuera
+      const key = schedConflictKey2027(s);
+      const candidate = { s, normalized, sourcePriority, index };
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(candidate);
+    });
+  };
+  add(privateList, 2); // la privada manda en conflictos de importe
+  add(familyList, 1);
+
+  const result = [];
+  for (const [key, candidates] of groups) {
+    candidates.sort((a, b) =>
+      b.sourcePriority - a.sourcePriority ||
+      Number(!b.s.paid && b.s.date >= PREPARE_2027_CUTOFF) - Number(!a.s.paid && a.s.date >= PREPARE_2027_CUTOFF) ||
+      String(b.s.date).localeCompare(String(a.s.date)) ||
+      a.index - b.index
+    );
+    result.push({ key, item: candidates[0].normalized });
+  }
+
+  // IDs únicos y estables dentro de la lista resultante.
+  const used = new Set();
+  result.forEach(({ key, item }) => {
+    if (used.has(String(item.id))) {
+      item.id = stableSchedNumericId(key + '|' + String(item.seriesId || ''));
+      while (used.has(String(item.id))) item.id++;
+    }
+    used.add(String(item.id));
+  });
+
+  return result
+    .map(x => x.item)
+    .sort((a, b) => a.date.localeCompare(b.date) ||
+      schedTypeOf(a).localeCompare(schedTypeOf(b)) ||
+      String(a.desc).localeCompare(String(b.desc)));
+}
+function cleanTransactionsFor2027(list) {
+  const kept = [];
+  let deleted = 0;
+  (Array.isArray(list) ? list : []).forEach(t => {
+    if (t && isValidDateStr(t.date) && t.date <= PREPARE_2027_LAST_OLD) deleted++;
+    else kept.push(t);
+  });
+  return { kept, deleted };
+}
+function buildPrepare2027Plan(privateData, familyData) {
+  const priv = privateData || {};
+  const fam = familyData || {};
+  const scheduledPayments2027 = mergeScheduledFor2027(priv.scheduledPayments, fam.scheduledPayments);
+  const privateTx = cleanTransactionsFor2027(priv.transactions);
+  const familyTx = cleanTransactionsFor2027(fam.transactions);
+  return {
+    scheduledPayments: scheduledPayments2027,
+    private: { transactions: privateTx.kept, deleted: privateTx.deleted },
+    family: { transactions: familyTx.kept, deleted: familyTx.deleted }
+  };
+}
+function downloadPrepare2027Backup(privateData, familyData) {
+  const backup = {
+    app: 'Home Finance',
+    version: '1.09',
+    exportedAt: new Date().toISOString(),
+    motivo: 'Copia antes de copiar programados a familia y limpiar 2026',
+    privada: privateData || {},
+    familiar: familyData || {}
+  };
+  const json = JSON.stringify(backup, (key, value) => {
+    if (value && typeof value.toDate === 'function') {
+      try { return value.toDate().toISOString(); } catch(e) { return String(value); }
+    }
+    return value;
+  }, 2);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'home-finance-copia-antes-2027.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch(e) {
+    URL.revokeObjectURL(url);
+    return false;
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
+}
+async function prepare2027() {
+  if (prepare2027Running) return;
+  if (!FIREBASE_READY || !currentUser || !fbDb) {
+    alert('⚠ Inicia sesión en la nube primero. No se ha tocado nada.');
+    return;
+  }
+  if (!knownFamilyId) {
+    alert('⚠ No tienes una cuenta familiar vinculada en este móvil. Únete primero con tu código de familia. No se ha tocado nada.');
+    return;
+  }
+  if (currentFamilyId && currentFamilyId !== knownFamilyId) {
+    alert('⚠ Estás en otra cuenta familiar distinta de la vinculada para esta operación. Cambia a tu cuenta privada o a esa familia y vuelve a intentarlo. No se ha tocado nada.');
+    return;
+  }
+
+  const btn = document.getElementById('prepare-2027-btn');
+  const btnHtml = btn ? btn.innerHTML : '';
+  prepare2027Running = true;
+  if (btn) { btn.disabled = true; btn.textContent = 'Preparando 2027…'; }
+  setSyncDot('syncing');
+  setCloudStatus('🔄', 'Preparando 2027...', 'Leyendo cuenta privada y familiar');
+
+  let familyWritten = false;
+  let backupDownloaded = false;
+  try {
+    const privateRef = fbDb.collection('users').doc(currentUser.uid);
+    const familyRef = fbDb.collection('families').doc(knownFamilyId);
+    const [privateDoc, familyDoc] = await Promise.all([privateRef.get(), familyRef.get()]);
+    const privateData = privateDoc.exists ? (privateDoc.data() || {}) : {};
+    const familyData = familyDoc.exists ? (familyDoc.data() || {}) : {};
+    const plan = buildPrepare2027Plan(privateData, familyData);
+
+    const ok = confirm(
+      '¿Preparar 2027?\n\n' +
+      '• Se copiarán los programados de la cuenta privada a la familiar sin duplicar. Si un importe difiere, manda el de la privada.\n' +
+      '• Se borrarán los movimientos hasta el 31/12/2026 en ambas cuentas: ' +
+        plan.private.deleted + ' en la privada y ' + plan.family.deleted + ' en la familiar.\n' +
+      '• Quedarán ' + plan.scheduledPayments.length + ' programados desde 2027 en ambas cuentas.\n' +
+      '• Se conservan categorías y presupuestos.\n' +
+      '• Antes de borrar se descargará una copia de seguridad JSON completa.\n\n' +
+      'Pulsa Aceptar solo si quieres hacerlo ahora.'
+    );
+    if (!ok) {
+      setSyncDot('synced');
+      setCloudStatus('🟢', 'Sincronizado', 'Operación cancelada; no se ha tocado nada');
+      toast('Operación cancelada. No se ha tocado nada.');
+      return;
+    }
+
+    backupDownloaded = downloadPrepare2027Backup(privateData, familyData);
+    if (!backupDownloaded) {
+      throw new Error('No se pudo iniciar la descarga de la copia de seguridad. No se ha borrado nada.');
+    }
+
+    // Construido y validado todo antes de escribir. Familia primero;
+    // la operación es idempotente y puede reintentarse sin duplicar.
+    cloudSyncing = true;
+    await familyRef.set({
+      transactions: plan.family.transactions,
+      scheduledPayments: plan.scheduledPayments,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    familyWritten = true;
+
+    await privateRef.set({
+      transactions: plan.private.transactions,
+      scheduledPayments: plan.scheduledPayments,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    const currentData = currentFamilyId ? familyData : privateData;
+    const currentPlan = currentFamilyId ? plan.family : plan.private;
+    transactions = currentPlan.transactions;
+    scheduledPayments = plan.scheduledPayments;
+    if (currentData.limits) limits = currentData.limits;
+    if (currentData.customCategories) customCategories = currentData.customCategories;
+    if (currentData.homeName) homeName = currentData.homeName;
+    updateCats();
+    saveLocal();
+    document.getElementById('hdr-name').textContent = homeName;
+    renderHome();
+    if (document.getElementById('view-budget').classList.contains('active')) renderBudget();
+    if (document.getElementById('view-calendar').classList.contains('active')) renderCalendar();
+    updateFamilyUI();
+
+    setSyncDot('synced');
+    setCloudStatus('🟢', 'Sincronizado', '2027 preparado en privada y familia');
+    alert(
+      '✅ 2027 preparado.\n\n' +
+      'Movimientos borrados hasta 2026: ' + plan.private.deleted + ' en la privada y ' +
+        plan.family.deleted + ' en la familiar.\n' +
+      'Programados desde 2027: ' + plan.scheduledPayments.length + ' en ambas cuentas.\n' +
+      'Copia de seguridad descargada: home-finance-copia-antes-2027.json\n\n' +
+      'Cambia a Familia para ver allí nóminas, pagos y pagas extra.'
+    );
+  } catch(e) {
+    console.error('Preparar 2027:', e);
+    setSyncDot('error');
+    if (familyWritten) {
+      setCloudStatus('🔴', 'Preparación incompleta', 'La familia quedó actualizada; falta la privada');
+      alert(
+        '⚠ La cuenta familiar sí quedó actualizada, pero falló al escribir la privada.\n\n' +
+        'No se duplicará nada si vuelves a pulsar el botón: la operación puede reintentarse.\n\n' +
+        'Error: ' + e.message
+      );
+    } else {
+      setCloudStatus('🔴', 'No se pudo preparar 2027', e.message);
+      alert(
+        '⚠ No se pudo completar la operación y no se escribió ninguna cuenta.' +
+        (backupDownloaded ? '\nLa copia de seguridad sí se descargó.' : '') +
+        '\n\nPuedes reintentarlo; no se duplicarán programados.\n\nError: ' + e.message
+      );
+    }
+  } finally {
+    cloudSyncing = false;
+    prepare2027Running = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = btnHtml; }
   }
 }
 
